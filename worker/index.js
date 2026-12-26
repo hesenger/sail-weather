@@ -1,5 +1,7 @@
 // Upload gate for the public forecast bucket. It can only write forecast files
-// to this one bucket, so the scheduled job needs no Cloudflare account key.
+// to this one bucket, so the capture job needs no Cloudflare account key.
+// It is also the clock of the capture: GitHub's own schedule did not fire.
+const CAPTURE = "https://api.github.com/repos/hesenger/sail-weather/actions/workflows/forecast.yml/dispatches";
 const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/index\.json)$/;
 const MAX_BYTES = 2_000_000;
 
@@ -27,5 +29,19 @@ export default {
       },
     });
     return new Response("ok\n");
+  },
+
+  // The token can only start the workflows of this repository.
+  async scheduled(event, env) {
+    const response = await fetch(CAPTURE, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "sail-weather",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
   },
 };

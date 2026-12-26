@@ -4,6 +4,10 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 routes = [{ pattern = "sailweather-upload.simplestcode.io", custom_domain = true }]
 
+# Twice an hour. A run already published ends in seconds.
+[triggers]
+crons = ["11,41 * * * *"]
+
 [[r2_buckets]]
 binding = "DATA"
 bucket_name = "sail-weather"
