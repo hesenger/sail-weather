@@ -56,12 +56,11 @@ The number of users changes only the last line. What does cost money is the doma
 | Folder | Content |
 |---|---|
 | [`ios/`](ios) | iPhone and iPad app: SwiftUI, GRDB and MapLibre. The logic is in the `SailCore` package |
+| [`android/`](android) | Android app: Kotlin, Jetpack Compose and MapLibre |
 | [`data/`](data) | Go program that captures and cuts the forecast |
 | [`worker/`](worker) | Cloudflare Worker that starts the capture and receives the files |
 | [`shared/`](shared) | [Format of the forecast files](shared/forecast-format.md), offline map and test files, for any app |
 | [`store/`](store) | Texts and pictures of the App Store |
-
-An Android app in Kotlin may come later, with the same files and map.
 
 ## Running
 

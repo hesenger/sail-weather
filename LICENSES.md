@@ -20,8 +20,12 @@ The apps contain no code from `data/`: they only download the files it publishes
 | [om-file-format](https://github.com/open-meteo/om-file-format) | `data/internal/om` | [GPL-2.0](data/LICENSE) |
 | [MapLibre Native](https://github.com/maplibre/maplibre-native) | Dependency of the iOS app | [BSD-2-Clause and the software it includes](ios/App/Resources/Licenses/License-MapLibre.txt) |
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | Dependency of the iOS app | [MIT](ios/App/Resources/Licenses/License-GRDB.txt) |
-| [Archivo](https://github.com/Omnibus-Type/Archivo) font | `ios/App/Resources/Fonts` | [OFL 1.1](ios/App/Resources/Licenses/License-Archivo.txt) |
+| [MapLibre Native Android](https://github.com/maplibre/maplibre-native) and its gestures library | Dependency of the Android app | [BSD-2-Clause and the software it includes](android/app/src/main/assets/licenses/License-MapLibre-Android.txt) |
+| AndroidX (Compose, Activity, Core, WorkManager and what they need), Kotlin, coroutines and serialization, OkHttp, Okio, Gson, Timber, Guava ListenableFuture, JetBrains annotations, JSpecify | Dependencies of the Android app | [Apache-2.0](android/app/src/main/assets/licenses/License-Apache.txt) |
+| [Archivo](https://github.com/Omnibus-Type/Archivo) font | `ios/App/Resources/Fonts`, used by both apps | [OFL 1.1](ios/App/Resources/Licenses/License-Archivo.txt) |
 | [Noto Sans](https://github.com/notofonts) font | `shared/MapData/fonts` | [OFL 1.1](ios/App/Resources/Licenses/License-NotoSans.txt) |
-| [Phosphor Icons](https://phosphoricons.com) | `ios/App/Resources/Assets.xcassets` | [MIT](ios/App/Resources/Licenses/License-Phosphor.txt) |
+| [Phosphor Icons](https://phosphoricons.com) | `ios/App/Resources/Assets.xcassets`, `android/app/src/main/res/drawable` | [MIT](ios/App/Resources/Licenses/License-Phosphor.txt) |
 
-The app shows the same texts in Settings and details > Licenses.
+The Gradle wrapper in `android/gradle/wrapper` is Apache-2.0 and is not part of the app.
+
+The apps show the same texts in Settings and details > Licenses.
