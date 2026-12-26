@@ -1,6 +1,6 @@
 # Sail Weather
 
-Is this weekend good for sailing? Wind, rain and waves around your boat, on iPhone and iPad. Free, no ads, no account, and nothing about you is collected.
+Is this weekend good for sailing? Wind, rain and waves around your boat, on iPhone, iPad and Android. Free, no ads, no account, and nothing about you is collected.
 
 [Site](https://simplestcode.io/sail-weather/) · [Privacy](https://simplestcode.io/sail-weather/privacy/) · Coming soon to the App Store
 
