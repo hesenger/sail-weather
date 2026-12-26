@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The color of the sea, seen for a moment before the map. The rest is in Palette.kt. -->
+    <color name="sea">#A8D3EE</color>
+    <color name="icon_background">#0033A0</color>
+
+    <style name="Theme.SailWeather" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sea</item>
+    </style>
+</resources>
