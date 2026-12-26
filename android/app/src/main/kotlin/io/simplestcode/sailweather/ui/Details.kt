@@ -41,7 +41,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,9 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -77,6 +80,7 @@ import io.simplestcode.sailweather.Language
 import io.simplestcode.sailweather.LocationSource
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.Settings
+import io.simplestcode.sailweather.core.Coordinate
 import io.simplestcode.sailweather.core.SyncStatus
 import java.time.Duration
 import java.time.Instant
@@ -235,10 +239,10 @@ private fun Details(model: AppModel, settings: Settings, showLicenses: () -> Uni
             }
         }
         Section(R.string.details_place) {
-            Line(R.string.details_coordinates, model.position?.coordinate?.degreesAndMinutes ?: Texts.MISSING)
+            Line(R.string.details_coordinates, model.position?.coordinate?.text ?: Texts.MISSING)
             // A boat that stays still gets no new position, so the time is not a problem by itself.
             Line(R.string.details_position_time, time(model.position?.recordedAt))
-            model.chosenPoint?.let { Line(R.string.chosen_title, it.degreesAndMinutes) }
+            model.chosenPoint?.let { Line(R.string.chosen_title, it.text) }
             Paragraph(texts[R.string.map_hint])
             Paragraph(texts[R.string.waves_warning])
         }
@@ -291,32 +295,41 @@ private fun Section(title: Int?, content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** A thin line above every row of a section, except the first one. */
 @Composable
-private fun Separator() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = LocalPalette.current.line.copy(alpha = 0.3f))
+private fun Modifier.separated(): Modifier {
+    val color = LocalPalette.current.line.copy(alpha = 0.3f)
+    var isFirst by remember { mutableStateOf(true) }
+    return onPlaced { isFirst = it.positionInParent().y <= 0 }.drawBehind {
+        val margin = 16.dp.toPx()
+        if (!isFirst) drawLine(color, Offset(margin, 0f), Offset(size.width - margin, 0f), 1.dp.toPx())
+    }
+}
+
+/** Latitude and longitude stay whole when the text needs two lines. */
+private val Coordinate.text get() = degreesAndMinutes.replace("  ", "\n").replace(' ', '\u00A0').replace("\n", "  ")
 
 @Composable
 private fun Line(title: Int, value: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.separated().fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Text(LocalTexts.current[title])
         Text(value, Modifier.weight(1f), color = LocalPalette.current.label, textAlign = TextAlign.End)
     }
-    Separator()
 }
 
 @Composable
 private fun Paragraph(text: String) {
-    Text(text, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-    Separator()
+    Text(text, Modifier.separated().fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
 }
 
 @Composable
 private fun LinkLine(text: String, tag: String, onClick: () -> Unit) {
     val color = LocalPalette.current.action
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).testTag(tag).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.separated().fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).testTag(tag).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), color = color)
@@ -330,7 +343,7 @@ private fun <T> Choice(title: Int, tag: String, choices: List<T>, selected: T, n
     var isOpen by remember { mutableStateOf(false) }
     val color = LocalPalette.current.action
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.DropdownList) { isOpen = true }.testTag(tag).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.separated().fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.DropdownList) { isOpen = true }.testTag(tag).padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Text(LocalTexts.current[title], Modifier.weight(1f))
@@ -373,7 +386,6 @@ private fun AppearanceChoice(settings: Settings) {
             }
         }
     }
-    Separator()
 }
 
 @Composable
@@ -382,8 +394,7 @@ private fun LicenseList(open: (String) -> Unit) {
         Section(null) {
             for ((name, file) in LICENSES) {
                 LinkLine(name, file) { open(file) }
-                Separator()
-            }
+                        }
         }
     }
 }
