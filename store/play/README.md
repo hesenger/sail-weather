@@ -17,7 +17,7 @@ Texts, icon and feature graphic for each language. The phone pictures are in `..
 | App access | Everything is open, no sign in |
 | Ads | No |
 | Advertising ID | Not used |
-| Data safety | No data collected or shared. The position stays on the device |
+| Data safety | Approximate location: collected, not shared, processed ephemerally, optional, for app functionality, encrypted in transit. The app requests the 2 x 2 degree region, never the exact position. The store shows "No data collection declared" |
 | Government, financial, health features | None |
 | News app | No |
 | Countries | Brazil, United States, European countries covered by the forecast |
