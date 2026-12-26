@@ -1,0 +1,368 @@
+package io.simplestcode.sailweather
+
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.simplestcode.sailweather.core.AppDatabase
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Opens the real app with fake weather. The same scenarios as SailWeatherUITests of the iOS app. */
+@RunWith(AndroidJUnit4::class)
+class SailWeatherTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext.applicationContext as SailWeatherApp
+    private val database = "uitest-${UUID.randomUUID()}.sqlite"
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before fun forgetTheUser() = instrumentation.runOnMainSync {
+        app.settings.knowsLongPress = false
+        app.settings.appearance = Appearance.LIGHT
+        app.settings.syncIntervalMinutes = 60
+    }
+
+    @After fun cleanUp() {
+        terminate()
+        app.deleteDatabase(database)
+        app.deleteDatabase("chosen-$database")
+        instrumentation.runOnMainSync { app.settings.chooseLanguage(Language.AUTOMATIC) }
+    }
+
+    private fun launch(weather: String, position: String = "-23.1,-44.25", language: Language = Language.PORTUGUESE) {
+        terminate()
+        val intent = Intent(app, MainActivity::class.java)
+            .putExtra("databaseName", database).putExtra("fakeWeather", weather).putExtra("fakePosition", position)
+            .putExtra("language", language.tag)
+        scenario = ActivityScenario.launch(intent)
+    }
+
+    /** Closes the screen, the model and the databases, so the next launch reads everything from the disk again. */
+    private fun terminate() {
+        scenario?.close()
+        scenario = null
+        instrumentation.runOnMainSync { app.closeModel() }
+    }
+
+    private fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun waitFor(tag: String, seconds: Long = 10) = compose.waitUntil("$tag appears", seconds * 1000) { exists(tag) }
+    private fun waitForNo(tag: String, seconds: Long = 5) = compose.waitUntil("$tag goes away", seconds * 1000) { !exists(tag) }
+    private fun waitForText(text: String, seconds: Long = 10) =
+        compose.waitUntil("'$text' appears", seconds * 1000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(tag: String) = compose.onNodeWithTag(tag).performClick()
+
+    /** What TalkBack reads. */
+    private fun label(tag: String): String {
+        val config = compose.onNodeWithTag(tag).fetchSemanticsNode().config
+        return config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+            ?: config[SemanticsProperties.Text].joinToString(" ") { it.text }
+    }
+
+    private fun waitForLabel(tag: String, text: String, seconds: Long = 10) =
+        compose.waitUntil("'$text' in $tag", seconds * 1000) { exists(tag) && label(tag).contains(text, ignoreCase = true) }
+
+    /** The map listens to real touches with real time, not to the ones of the test clock. */
+    private fun touchMap(x: Float, y: Float, toY: Float = y, holdMillis: Long = 0) {
+        val bounds = compose.onNodeWithTag("map").fetchSemanticsNode().boundsInWindow
+        fun at(share: Float) = Offset(bounds.left + bounds.width * x, bounds.top + bounds.height * share)
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, point: Offset) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
+            instrumentation.sendPointerSync(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, at(y))
+        SystemClock.sleep(holdMillis)
+        if (toY != y) for (step in 1..20) {
+            send(MotionEvent.ACTION_MOVE, at(y + (toY - y) * step / 20))
+            SystemClock.sleep(16)
+        }
+        send(MotionEvent.ACTION_UP, at(toY))
+        compose.waitForIdle()
+    }
+
+    /** The map draws after the panel, so a touch may come before it is ready. */
+    private fun holdMap(x: Float, y: Float) {
+        repeat(5) {
+            SystemClock.sleep(1000)
+            touchMap(x, y, holdMillis = 900)
+            if (exists("chosen-place")) return
+        }
+        waitFor("chosen-place", seconds = 2)
+    }
+
+    @Test fun syncThenOpenOfflineWithSavedData() {
+        launch("ok")
+        waitFor("wind-now")
+        val wind = label("wind-now")
+        assertNotNull(wind.toIntOrNull())
+
+        launch("offline")
+        waitFor("wind-now", seconds = 5)
+        assertEquals(wind, label("wind-now"))
+        waitForLabel("sync-badge", "Sem internet")
+    }
+
+    @Test fun failedSyncKeepsDataAndExplains() {
+        launch("ok")
+        waitFor("wind-now")
+
+        // Far enough to download again, with a broken answer.
+        launch("invalid", position = "-23.4,-44.25")
+        waitFor("wind-now", seconds = 5)
+        tap("sync-badge")
+        tap("sync-now")
+        waitForText("A previsão veio incompleta e foi recusada. Os dados salvos foram mantidos.")
+        tap("close-details")
+        waitForNo("close-details")
+        waitForLabel("sync-badge", "Falha")
+        assertTrue(exists("wind-now"))
+    }
+
+    @Test fun emptyStateWithoutInternet() {
+        launch("offline")
+        waitFor("sync-now-empty", seconds = 5)
+        compose.onNodeWithText("Ainda sem previsão salva").assertIsDisplayed()
+        assertTrue(!exists("wind-now"))
+    }
+
+    @Test fun slowNetworkShowsProgressThenUpdatesTheBadge() {
+        launch("slow")
+        waitForLabel("sync-badge", "Sincronizando", seconds = 4)
+        waitForText("Baixando a previsão")
+        waitFor("wind-now", seconds = 20)
+        waitForLabel("sync-badge", "agora")
+    }
+
+    @Test fun oneTapSwitchesBetweenSunAndNight() {
+        launch("ok")
+        waitFor("toggle-appearance")
+        repeat(3) {
+            waitForLabel("toggle-appearance", "Mudar para o modo noite", seconds = 3)
+            tap("toggle-appearance")
+            waitForLabel("toggle-appearance", "Mudar para o modo sol", seconds = 3)
+            tap("toggle-appearance")
+        }
+        tap("toggle-appearance")
+        // Saved for the next time.
+        launch("offline")
+        waitForLabel("toggle-appearance", "Mudar para o modo sol")
+    }
+
+    @Test fun withoutPositionAsksForTheGps() {
+        launch("ok", position = "denied")
+        waitFor("no-position")
+        waitForText("Libere o GPS")
+        compose.onNodeWithTag("open-settings").performScrollTo().assertHasClickAction()
+        waitForText("Toque e segure no mapa para ver a previsão de outro lugar.")
+        SystemClock.sleep(3000)
+        assertTrue(!exists("wind-now"))
+    }
+
+    @Test fun holdingTheMapShowsAPlaceNearby() {
+        launch("ok")
+        waitFor("wind-now")
+        waitFor("map-hint")
+        holdMap(0.3f, 0.25f)
+        waitForLabel("chosen-place", "Ponto no mapa", seconds = 3)
+        waitForLabel("chosen-place", "MN de você", seconds = 3)
+        assertTrue(exists("wind-now"))
+        assertTrue(!exists("map-hint"))
+        // The forecast saved for the boat already covers this place.
+        val state = chosenDatabase { it.readSyncState() to it.readForecast() }
+        assertEquals(null, state.first.lastAttemptAt)
+        assertEquals(null, state.second)
+
+        tap("recenter")
+        waitForNo("chosen-place", seconds = 3)
+        assertTrue(exists("wind-now"))
+    }
+
+    /** The name of the place stays with the numbers while they scroll, also in the smallest panel. */
+    @Test fun nameOfTheChosenPlaceDoesNotScrollAway() {
+        launch("ok")
+        waitFor("wind-now")
+        holdMap(0.3f, 0.25f)
+        val before = compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot
+        repeat(2) { compose.onNodeWithTag("panel").performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chosen-place").assertIsDisplayed()
+        assertEquals(before, compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot)
+        tap("panel-handle")
+        compose.waitForIdle()
+        compose.onNodeWithTag("chosen-place").assertIsDisplayed()
+        compose.onNodeWithTag("leave-chosen").assertIsDisplayed()
+    }
+
+    /** A distant place has its own saved forecast, and the one of the boat stays saved. */
+    @Test fun distantPlaceIsKeptWithoutInternetAndSoIsTheBoat() {
+        launch("ok")
+        waitFor("wind-now")
+        SystemClock.sleep(1500)
+        val boat = savedForecast(database)
+        repeat(3) { touchMap(0.3f, 0.1f, toY = 0.4f) }
+        holdMap(0.3f, 0.25f)
+        waitFor("wind-now")
+        val label = label("chosen-place")
+        compose.waitUntil("the place has its own forecast", 10_000) { savedForecast("chosen-$database") != null }
+
+        launch("offline")
+        waitFor("chosen-place", seconds = 5)
+        assertEquals(label, label("chosen-place"))
+        assertTrue(exists("wind-now"))
+        assertEquals(boat, savedForecast(database))
+        tap("leave-chosen")
+        waitForNo("chosen-place", seconds = 3)
+        assertTrue(exists("wind-now"))
+
+        launch("offline")
+        waitFor("wind-now", seconds = 5)
+        assertTrue(!exists("chosen-place"))
+    }
+
+    @Test fun placeCanBeChosenWithoutGps() {
+        launch("ok", position = "denied")
+        waitFor("no-position")
+        // The overview shows the Atlantic: this point is in it, far from any coast or not. Only the place matters here.
+        holdMap(0.4f, 0.3f)
+        assertTrue(label("chosen-place"), Regex("""\d{2}° \d{2}\.\d{3}' [NS]""").containsMatchIn(label("chosen-place")))
+        assertTrue(!exists("no-position"))
+        tap("leave-chosen")
+        waitFor("no-position", seconds = 3)
+    }
+
+    @Test fun hintIsClosedForGoodAndStaysInTheDetails() {
+        launch("ok")
+        waitFor("map-hint")
+        tap("map-hint")
+        waitForNo("map-hint")
+        launch("offline")
+        waitFor("wind-now")
+        assertTrue(!exists("map-hint"))
+        tap("open-details")
+        compose.onNodeWithText("Toque e segure no mapa para ver a previsão de outro lugar.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun staleForecastIsFlagged() {
+        launch("stale")
+        waitFor("wind-now")
+        waitForLabel("sync-badge", "Desatualizado")
+        compose.onNodeWithTag("warnings").assertExists()
+    }
+
+    @Test fun tableHasEveryRemainingHour() {
+        launch("ok")
+        waitFor("hour-table")
+        // The fake run started 7 hours ago and has 73 times.
+        val table = compose.onNodeWithTag("hour-table")
+        table.performScrollToIndex(65)
+        val last = compose.onNode(hasScrollToIndexAction() and hasTestTag("hour-table")).fetchSemanticsNode()
+        assertEquals(66, last.config[SemanticsProperties.CollectionInfo].columnCount)
+        assertTrue(label("outlook").isNotEmpty())
+    }
+
+    @Test fun sentencesAreOneLineEach() {
+        launch("ok")
+        waitFor("outlook")
+        val texts = compose.onNodeWithTag("outlook").fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertTrue(texts.size in 2..3)
+        assertTrue(texts.none { it.text.contains('\n') })
+        assertTrue(texts.last().text.contains("chuva", ignoreCase = true))
+    }
+
+    @Test fun everyLicenseOpens() {
+        launch("ok")
+        waitFor("wind-now")
+        tap("open-details")
+        for (tag in listOf("source-code", "privacy-policy")) compose.onNodeWithTag(tag).performScrollTo().assertHasClickAction()
+        compose.onNodeWithTag("licenses").performScrollTo().performClick()
+        val words = listOf(
+            "License-MapLibre-Android" to "MapLibre contributors", "License-Apache" to "Apache License",
+            "License-OpenStreetMap-ODbL" to "Open Database License", "License-Forecast-CC-BY" to "Attribution 4.0",
+            "License-Protomaps" to "Protomaps LLC", "License-Archivo" to "Archivo Project", "License-NotoSans" to "Noto Project",
+            "License-Phosphor" to "Phosphor",
+        )
+        for ((file, word) in words) {
+            waitFor(file)
+            compose.onNodeWithTag(file).performScrollTo().performClick()
+            waitFor("license-text")
+            compose.onNodeWithTag("license-text").performScrollToNode(hasText(word, substring = true))
+            tap("back")
+        }
+    }
+
+    @Test fun languageChangesAtOnce() {
+        launch("ok")
+        waitForText("Rajada (nós)")
+        val steps = listOf(
+            Triple("English", "Gust (kn)", "Updated"), Triple("Español", "Racha (nudos)", "Actualizado"), Triple("Português", "Rajada (nós)", "Atualizado"),
+        )
+        for ((language, gust, updated) in steps) {
+            tap("open-details")
+            compose.onNodeWithTag("language").performScrollTo().performClick()
+            waitFor("language-$language")
+            tap("language-$language")
+            tap("close-details")
+            waitForNo("close-details")
+            waitForText(gust, seconds = 4)
+            waitForLabel("sync-badge", updated, seconds = 4)
+        }
+        assertEquals(Language.PORTUGUESE, Settings(app).language)
+    }
+
+    @Test fun placeWithoutForecastIsExplained() {
+        launch("ok", position = "10,100")
+        waitForText("Sem previsão para esta região")
+        assertTrue(!exists("wind-now"))
+    }
+
+    @Test fun launcherNameFollowsTheLanguageOfTheDevice() {
+        val names = mapOf("en" to "Sail Weather", "fr" to "Sail Weather", "pt-BR" to "Vela e Tempo", "es" to "Vela y Tiempo")
+        for ((tag, name) in names) {
+            val configuration = Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+            assertEquals(name, app.createConfigurationContext(configuration).getString(app.applicationInfo.labelRes))
+        }
+    }
+
+    private fun savedForecast(name: String) = onDatabase(name) { it.readForecast() }
+    private fun <T> chosenDatabase(block: suspend (AppDatabase) -> T) = onDatabase("chosen-$database", block)
+
+    /** A second connection to the same file, to see what is really saved. */
+    private fun <T> onDatabase(name: String, block: suspend (AppDatabase) -> T): T {
+        val database = AppDatabase(app, name)
+        return try { runBlocking { block(database) } } finally { database.close() }
+    }
+}
