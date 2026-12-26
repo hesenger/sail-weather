@@ -1,7 +1,8 @@
 name: forecast
 on:
   schedule:
-    - cron: "23 * * * *"
+    # Twice an hour, as GitHub may skip some. A run already published ends in seconds.
+    - cron: "11,41 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
