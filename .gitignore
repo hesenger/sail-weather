@@ -1,0 +1,4 @@
+out/
+sail-weather-data
+node_modules/
+.wrangler/

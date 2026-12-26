@@ -1,0 +1,31 @@
+// Upload gate for the public forecast bucket. It can only write forecast files
+// to this one bucket, so the scheduled job needs no Cloudflare account key.
+const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/index\.json)$/;
+const MAX_BYTES = 2_000_000;
+
+async function sameSecret(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest("SHA-256", enc.encode(s))));
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+
+export default {
+  async fetch(request, env) {
+    const given = request.headers.get("Authorization") ?? "";
+    if (!env.UPLOAD_TOKEN || !(await sameSecret(given, `Bearer ${env.UPLOAD_TOKEN}`))) {
+      return new Response("unauthorized\n", { status: 401 });
+    }
+    const match = PATH.exec(new URL(request.url).pathname);
+    if (request.method !== "PUT" || !match) return new Response("not found\n", { status: 404 });
+    const size = Number(request.headers.get("Content-Length"));
+    if (!(size > 0 && size <= MAX_BYTES)) return new Response("bad size\n", { status: 413 });
+    const index = match[1] === "v1/index.json";
+    await env.DATA.put(match[1], request.body, {
+      httpMetadata: {
+        contentType: index ? "application/json" : "application/octet-stream",
+        cacheControl: index ? "public, max-age=300" : "public, max-age=604800, immutable",
+      },
+    });
+    return new Response("ok\n");
+  },
+};

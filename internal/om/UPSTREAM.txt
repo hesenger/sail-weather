@@ -1,0 +1,1 @@
+C sources (*.c, *.h) copied unmodified from https://github.com/open-meteo/om-file-format commit 04c5e054d8473d9e86cf094f5b35dfbc25b36e31 (GPL-2.0).
