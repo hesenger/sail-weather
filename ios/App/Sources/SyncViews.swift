@@ -153,7 +153,7 @@ struct SyncDetailsView: View {
                 }
                 Section("details.privacy") {
                     Text("details.privacyText").font(.callout)
-                    Link("details.privacyLink", destination: URL(string: "https://simplestcode.io/sail-weather/privacy/")!)
+                    Link("details.privacyLink", destination: language.privacyPolicy).accessibilityIdentifier("privacy-policy")
                         .frame(minHeight: 44)
                 }
             }

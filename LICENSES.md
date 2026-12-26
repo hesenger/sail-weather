@@ -6,7 +6,7 @@
 |---|---|
 | Everything not listed below | [MIT](LICENSE) |
 | `data/` (forecast capture) | [GPL-2.0](data/LICENSE), because it includes the C sources of om-file-format |
-| The name "Sail Weather by simplestcode", the app icon (`AppIcon`) and the pictures in `store/` | All rights reserved. Use your own name and icon in a copy of the app |
+| The names "Sail Weather by simplestcode", "Vela e Tempo by simplestcode" and "Vela y Tiempo by simplestcode", the app icon (`AppIcon`) and the pictures in `store/` | All rights reserved. Use your own name and icon in a copy of the app |
 
 The apps contain no code from `data/`: they only download the files it publishes.
 

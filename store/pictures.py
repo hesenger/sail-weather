@@ -17,8 +17,10 @@ TITLES = {
     "light": {"en": "Wind at a glance", "es": "El viento, de un vistazo", "pt-BR": "O vento em um olhar"},
     "hours": {"en": "The next hours, hour by hour", "es": "Las próximas horas, una a una", "pt-BR": "As próximas horas, uma a uma"},
     "dark": {"en": "Dark at night, for your eyes", "es": "Oscura de noche, para tus ojos", "pt-BR": "Escuro à noite, para seus olhos"},
+    "maps": {"en": "Beside your charts", "es": "Junto a tus cartas", "pt-BR": "Ao lado das suas cartas"},
+    "offline": {"en": "Works offline", "es": "Funciona sin conexión", "pt-BR": "Funciona sem internet"},
 }
-ORDER = {"light": 1, "hours": 2, "dark": 3}
+ORDER = {"light": 1, "hours": 2, "dark": 3, "maps": 4, "offline": 5}
 # Canvas, picture width, title size, and the other sizes made from it.
 DEVICES = {
     "iphone": ((1260, 2736), 1050, 92, {"iphone-large": (1260, 2736), "iphone-medium": (1206, 2622)}),
@@ -49,6 +51,8 @@ img{{width:{picture}px;display:block;border-radius:{'90px 90px' if device == 'ip
 
 
 jobs = [(d, l, s) for d in DEVICES for s in TITLES for l in TITLES[s] if (raw / f"{d}-{l}-{s}.png").exists()]
+for old in out.glob("*/*/*.png"):
+    old.unlink()
 with ThreadPoolExecutor(4) as pool:
     list(pool.map(lambda job: render(*job), jobs))
 print(len(jobs), "pictures")

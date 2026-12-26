@@ -24,7 +24,7 @@ O repositório é público: nada de segredos, dados pessoais ou notas particular
 - As notas do rodapé (posição, aviso de ondas em baía abrigada) ficam nos detalhes da sincronização. Previsão antiga e GPS sem posição continuam avisados no painel. Barco parado não recebe posição nova, então a idade da posição fica só nos detalhes.
 - Fonte única da previsão: arquivos em `https://sailweather-data.simplestcode.io/v1/`, publicados por `data/` (GitHub Actions, duas tentativas por hora). O app não chama a API da Open-Meteo.
 - Idioma: o do aparelho, ou o escolhido em Sincronização > Tela > Idioma, com troca imediata (`Language.swift`). Fora de PT, EN e ES, o app usa inglês.
-- Identificador do app: `io.simplestcode.sailweather`. O nome na tela continua "Sail Weather".
+- Identificador do app: `io.simplestcode.sailweather`. O nome na tela segue a língua do aparelho: "Sail Weather", "Vela e Tempo" (pt-BR) ou "Vela y Tiempo" (es). Projeto, repositório, arquivos e endereços usam sempre o nome em inglês.
 - App totalmente grátis, sem anúncios e sem uso comercial.
 - Funções de navegação ficam no Navionics e não entram neste app.
 

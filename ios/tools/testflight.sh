@@ -1,13 +1,16 @@
 #!/bin/bash
 # Archives the app and sends it to App Store Connect, where it appears in TestFlight.
 # Needs a paid Apple Developer team in Xcode > Settings > Accounts, and the app created in App Store Connect.
+# Needs the ASC_ variables of store/publish.py too.
 # Usage: tools/testflight.sh TEAM_ID
 set -euo pipefail
 team="${1:?usage: testflight.sh TEAM_ID}"
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-build="$(date -u +%Y%m%d%H%M)" # Every upload needs a higher number.
+version="$(sed -nE 's/.*MARKETING_VERSION = ([0-9.]+);.*/\1/p' SailWeather.xcodeproj/project.pbxproj | head -1)"
+# 1, 2, 3 and so on in each version. The first build of 1.0 used the date, so 1.0 goes on from that number.
+build="$(python3 ../store/next_build.py "$version")"
 
 # Signed only below, for the store: a development signature would need a registered device.
 xcodebuild archive -quiet -project SailWeather.xcodeproj -scheme SailWeather -destination 'generic/platform=iOS' \
@@ -25,4 +28,4 @@ cat > "$work/options.plist" <<P
 P
 xcodebuild -exportArchive -archivePath "$work/SailWeather.xcarchive" -exportOptionsPlist "$work/options.plist" \
   -exportPath "$work/export" -allowProvisioningUpdates
-echo "Sent build $build"
+echo "Sent $version, build $build"

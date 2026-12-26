@@ -29,10 +29,15 @@ final class Language {
         choice = UserDefaults.standard.string(forKey: Self.key).flatMap(Choice.init) ?? .automatic
     }
 
-    /// The map has names in these languages only.
+    /// `en`, `es` or `pt`, for the names on the map and the pages of the site.
     var mapLanguage: String {
         let code = choice == .automatic ? Bundle.main.preferredLocalizations.first ?? "en" : choice.rawValue
         return String(code.prefix(2))
+    }
+
+    /// The policy in the language on screen. English has no prefix.
+    var privacyPolicy: URL {
+        URL(string: "https://simplestcode.io\(mapLanguage == "en" ? "" : "/" + mapLanguage)/sail-weather/privacy/")!
     }
 
     /// Words follow the choice. The clock (12 or 24 hours) follows the device.

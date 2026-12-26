@@ -8,7 +8,6 @@ FÁCIL DE LEER EN CUBIERTA
 • Líneas cortas para lo que cambia: cuándo sube el viento, cuándo rola, cuándo llueve
 • Viento, racha, dirección, lluvia, altura y período de las olas, hora a hora
 • Pantalla clara y de alto contraste para el sol, y oscura para la noche
-• Mantén pulsado el mapa para ver el pronóstico de otro lugar y planear el fin de semana desde casa
 
 LISTA CUANDO NO HAY SEÑAL
 • El mapa y el último pronóstico quedan en tu dispositivo: la app abre al instante, incluso sin internet

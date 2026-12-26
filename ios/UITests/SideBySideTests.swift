@@ -14,6 +14,16 @@ final class SideBySideTests: XCTestCase {
                                "-fakePosition", "-23.1,-44.25", "-fakeWeather", "ok"]
         app.launch()
         XCTAssertTrue(app.buttons["sync-badge"].waitForExistence(timeout: 10))
+        Self.split(app)
+        capture("side-by-side")
+        let window = app.windows.firstMatch.frame
+        print("WINDOW", window, "MAPS", maps.windows.firstMatch.frame)
+        XCTAssertLessThan(window.width, 620)
+        XCTAssertTrue(app.staticTexts["wind-now"].isHittable)
+    }
+
+    /// Tiles the app on the right half and the app opened before it on the left.
+    static func split(_ app: XCUIApplication) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // A full screen window hides its buttons, so shrink it first. Holding the buttons opens the tiling menu.
         let screen = springboard.coordinate(withNormalizedOffset: .zero), full = app.windows.firstMatch.frame
@@ -23,15 +33,12 @@ final class SideBySideTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
         }
         app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(.init(dx: 40, dy: 50)).press(forDuration: 1.5)
-        let split = springboard.buttons["Left and Right"]
-        XCTAssertTrue(split.waitForExistence(timeout: 5))
+        // The menu is in the language of the system.
+        let names = ["Left and Right", "Left & Right", "Izquierda y derecha", "Esquerda e Direita"]
+        let split = springboard.buttons.matching(NSPredicate(format: "label IN[c] %@", names)).firstMatch
+        XCTAssertTrue(split.waitForExistence(timeout: 5), "Menu: \(springboard.buttons.allElementsBoundByIndex.map(\.label))")
         split.tap()
         Thread.sleep(forTimeInterval: 4)
-        capture("side-by-side")
-        let window = app.windows.firstMatch.frame
-        print("WINDOW", window, "MAPS", maps.windows.firstMatch.frame)
-        XCTAssertLessThan(window.width, 620)
-        XCTAssertTrue(app.staticTexts["wind-now"].isHittable)
     }
 
     private func capture(_ name: String) {

@@ -8,7 +8,6 @@ EASY TO READ ON DECK
 • Short lines for what changes: when the wind rises, when it turns, when it rains
 • Wind, gust, direction, rain, wave height and period, hour by hour
 • Bright, high contrast screen for the sun and a dark one for the night
-• Touch and hold the map to see the forecast of another place, and plan the weekend from home
 
 READY WHEN THE SIGNAL IS NOT
 • The map and the last forecast stay on your device, so the app opens at once, even without internet
