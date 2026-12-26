@@ -1,4 +1,18 @@
-out/
-sail-weather-data
+.DS_Store
+# data
+/data/out/
+/data/sail-weather-data
+# worker
 node_modules/
 .wrangler/
+# ios
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+/ios/screenshots/
+/ios/Local.xcconfig
+# store: captured again by ios/tools/store-screenshots.sh
+/store/raw/
+# personal notes
+CLAUDE.local.md

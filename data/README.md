@@ -1,0 +1,24 @@
+# Forecast capture
+
+Cuts coastal tiles of wind, gust, rain and wave forecasts out of the open data
+files published by [Open-Meteo](https://github.com/open-meteo/open-data)
+(ECMWF IFS and WAM, 9 km). Covers Brazil, the United States and Europe.
+
+    go run . -regions br,us,eu -hours 73 -out out
+    python3 cmd/check/compare.py out 60   # compare with the Open-Meteo API
+
+Only the needed byte ranges are downloaded. A run is written completely before
+`index.json` points to it.
+
+Tiles cover 2 x 2 degrees with a point every 0.1 degree, using the closest
+model point. Waves over land are missing, never zero. Gust and rain describe
+the hour before each time.
+
+The scheduled job `../.github/workflows/forecast.yml` publishes to
+`https://sailweather-data.simplestcode.io/v1/index.json` and
+`v1/runs/<run>/<tile>.bin`, through the small upload gate in [`worker/`](../worker).
+
+The format of the files is in [shared/forecast-format.md](../shared/forecast-format.md).
+
+Weather data by Open-Meteo.com and ECMWF, CC BY 4.0. Code under GPL-2.0, as
+`internal/om` includes the C sources of om-file-format.

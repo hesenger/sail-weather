@@ -1,0 +1,27 @@
+# Licenses
+
+## This project
+
+| Part | License |
+|---|---|
+| Everything not listed below | [MIT](LICENSE) |
+| `data/` (forecast capture) | [GPL-2.0](data/LICENSE), because it includes the C sources of om-file-format |
+| The name "Sail Weather by simplestcode", the app icon (`AppIcon`) and the pictures in `store/` | All rights reserved. Use your own name and icon in a copy of the app |
+
+The apps contain no code from `data/`: they only download the files it publishes.
+
+## From others
+
+| What | Where | License |
+|---|---|---|
+| Forecast: [ECMWF](https://www.ecmwf.int) through the open data of [Open-Meteo](https://open-meteo.com), cut into regions | Published files, `shared/fixtures` | [CC BY 4.0](ios/App/Resources/Licenses/License-Forecast-CC-BY.txt) |
+| Map data: (c) [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, reduced to coast, large lakes and names | `shared/MapData/basemap.mbtiles`, `shared/basemap` | [ODbL 1.0](ios/App/Resources/Licenses/License-OpenStreetMap-ODbL.txt), also for the reduced file |
+| [Protomaps](https://github.com/protomaps/basemaps) tiles, source of the map | `shared/MapData/basemap.mbtiles` | [BSD-3-Clause](ios/App/Resources/Licenses/License-Protomaps.txt) |
+| [om-file-format](https://github.com/open-meteo/om-file-format) | `data/internal/om` | [GPL-2.0](data/LICENSE) |
+| [MapLibre Native](https://github.com/maplibre/maplibre-native) | Dependency of the iOS app | [BSD-2-Clause and the software it includes](ios/App/Resources/Licenses/License-MapLibre.txt) |
+| [GRDB.swift](https://github.com/groue/GRDB.swift) | Dependency of the iOS app | [MIT](ios/App/Resources/Licenses/License-GRDB.txt) |
+| [Archivo](https://github.com/Omnibus-Type/Archivo) font | `ios/App/Resources/Fonts` | [OFL 1.1](ios/App/Resources/Licenses/License-Archivo.txt) |
+| [Noto Sans](https://github.com/notofonts) font | `shared/MapData/fonts` | [OFL 1.1](ios/App/Resources/Licenses/License-NotoSans.txt) |
+| [Phosphor Icons](https://phosphoricons.com) | `ios/App/Resources/Assets.xcassets` | [MIT](ios/App/Resources/Licenses/License-Phosphor.txt) |
+
+The app shows the same texts in Settings and details > Licenses.

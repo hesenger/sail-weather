@@ -1,0 +1,30 @@
+Is this weekend good for sailing? Open Sail Weather, look at the wind, the rain and the waves around your boat, and decide.
+
+PUBLIC DATA, MADE EASY
+Some of the best weather models in the world are run by public institutions, and their data is open to everyone. It is just not easy to read. Sail Weather is a simple and practical way to reach it: no subscription, no price, nothing to unlock.
+
+EASY TO READ ON DECK
+• Big numbers for wind and gust, colored by strength
+• Short lines for what changes: when the wind rises, when it turns, when it rains
+• Wind, gust, direction, rain, wave height and period, hour by hour
+• Bright, high contrast screen for the sun and a dark one for the night
+
+READY WHEN THE SIGNAL IS NOT
+• The map and the last forecast stay on your device, so the app opens at once, even without internet
+• It updates by itself when there is a connection and always shows how old the forecast is
+
+NOTHING ABOUT YOU
+• We do not collect, store or share anything about you
+• No account, no ads, no analytics, no tracking
+• Your exact position stays on your device
+
+BESIDE YOUR CHARTS
+On iPad, keep it next to your navigation app. Sail Weather is only about the weather: it has no charts, depths or routes.
+
+WHERE
+Coasts of Brazil, the United States (without Alaska and Hawaii) and Europe. Knots, meters and millimeters. In English, Spanish and Brazilian Portuguese.
+
+KNOW THE LIMITS
+A forecast is an estimate, and the sea can be different, mainly in small bays and sheltered water. The app helps you decide, but it cannot tell you that it is safe to go. Check the official warnings too.
+
+Forecast: ECMWF, from the open data of Open-Meteo.com (CC BY 4.0). Map: © OpenStreetMap contributors (ODbL).

@@ -1,0 +1,1 @@
+viento,olas,vela,navegar,barco,mar,pronóstico,racha,nudos,lluvia,velero,náutica
