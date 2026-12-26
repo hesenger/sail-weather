@@ -29,12 +29,17 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import io.simplestcode.sailweather.core.AppDatabase
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -422,6 +427,26 @@ class SailWeatherTest {
             SystemClock.sleep(500)
         }
         throw AssertionError("Color ${Integer.toHexString(color)} is not on the map")
+    }
+
+    /** Leaving the app schedules the refresh, and the worker feeds the database with no screen open. */
+    @Test fun backgroundWorkRefreshesTheSavedForecast() {
+        launch("ok")
+        waitFor("wind-now")
+        val work = WorkManager.getInstance(app)
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        val planned = work.getWorkInfosForUniqueWork("refresh").get().single()
+        assertEquals(WorkInfo.State.ENQUEUED, planned.state)
+        assertEquals(TimeUnit.MINUTES.toMillis(60), planned.periodicityInfo?.repeatIntervalMillis)
+
+        val before = onDatabase(database) { it.readSyncState() }.lastSuccessAt!!
+        SystemClock.sleep(1100)
+        val request = OneTimeWorkRequestBuilder<RefreshWorker>().build()
+        work.enqueue(request).result.get()
+        val end = SystemClock.uptimeMillis() + 15_000
+        while (work.getWorkInfoById(request.id).get()?.state?.isFinished != true && SystemClock.uptimeMillis() < end) SystemClock.sleep(100)
+        assertEquals(WorkInfo.State.SUCCEEDED, work.getWorkInfoById(request.id).get()?.state)
+        assertTrue(onDatabase(database) { it.readSyncState() }.lastSuccessAt!!.isAfter(before))
     }
 
     @Test fun placeWithoutForecastIsExplained() {
