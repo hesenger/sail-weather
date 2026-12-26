@@ -231,6 +231,52 @@
         }
       }
     },
+    "chosen.distance %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ NM from you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@ MN de ti"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@ MN de você"
+          }
+        }
+      }
+    },
+    "chosen.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point on the map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punto en el mapa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponto no mapa"
+          }
+        }
+      }
+    },
     "compass.east": {
       "extractionState": "manual",
       "localizations": {
@@ -1266,6 +1312,52 @@
         }
       }
     },
+    "empty.loading.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It stays on your device and then opens without internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda en el dispositivo y luego se abre sin internet."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ela fica no aparelho e depois abre sem internet."
+          }
+        }
+      }
+    },
+    "empty.loading.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the forecast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando el pronóstico"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixando a previsão"
+          }
+        }
+      }
+    },
     "empty.message": {
       "extractionState": "manual",
       "localizations": {
@@ -1295,19 +1387,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The saved forecast does not cover your position. Sync when you have internet."
+            "value": "The saved forecast does not cover this place. Sync when there is internet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El pronóstico guardado no cubre tu posición. Sincroniza cuando haya internet."
+            "value": "El pronóstico guardado no cubre este lugar. Sincroniza cuando haya internet."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A previsão salva não cobre sua posição. Sincronize quando houver internet."
+            "value": "A previsão salva não cobre este lugar. Sincronize quando houver internet."
           }
         }
       }
@@ -1657,6 +1749,29 @@
         }
       }
     },
+    "map.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold the map to see the forecast of another place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado el mapa para ver el pronóstico de otro lugar."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque e segure no mapa para ver a previsão de outro lugar."
+          }
+        }
+      }
+    },
     "map.recenter": {
       "extractionState": "manual",
       "localizations": {
@@ -1709,19 +1824,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The forecast is for where you are. Allow location for Sail Weather in Settings."
+            "value": "The forecast is for where you are. Allow location for this app in Settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El pronóstico es para el lugar donde estás. Permite la localización de Sail Weather en Ajustes."
+            "value": "El pronóstico es para el lugar donde estás. Permite la localización de esta app en Ajustes."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A previsão é para o lugar onde você está. Libere a localização do Sail Weather em Ajustes."
+            "value": "A previsão é para o lugar onde você está. Libere a localização deste app em Ajustes."
           }
         }
       }

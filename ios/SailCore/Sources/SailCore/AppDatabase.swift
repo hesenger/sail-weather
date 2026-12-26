@@ -220,6 +220,10 @@ public final class AppDatabase: Sendable {
         }
     }
 
+    public func clearPosition() async throws {
+        try await writer.write { db in try db.execute(sql: "DELETE FROM last_position") }
+    }
+
     // MARK: - Observation
 
     public typealias Observation = AnyDatabaseCancellable

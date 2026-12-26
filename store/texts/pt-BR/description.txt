@@ -1,13 +1,14 @@
-Este fim de semana está bom para velejar? Abra o Sail Weather, veja o vento, a chuva e as ondas em volta do seu barco e decida.
+Este fim de semana está bom para velejar? Abra o Vela e Tempo, veja o vento, a chuva e as ondas em volta do seu barco e decida.
 
 DADOS PÚBLICOS, FÁCEIS DE USAR
-Alguns dos melhores modelos de tempo do mundo são de instituições públicas, e seus dados são abertos a todos. Só não são fáceis de ler. O Sail Weather é um jeito simples e prático de chegar a eles: sem assinatura, sem preço, sem nada para desbloquear.
+Alguns dos melhores modelos de tempo do mundo são de instituições públicas, e seus dados são abertos a todos. Só não são fáceis de ler. O Vela e Tempo é um jeito simples e prático de chegar a eles: sem assinatura, sem preço, sem nada para desbloquear.
 
 FÁCIL DE LER NO CONVÉS
 • Números grandes para vento e rajada, com cor conforme a força
 • Linhas curtas para o que muda: quando o vento sobe, quando vira, quando chove
 • Vento, rajada, direção, chuva, altura e período das ondas, hora a hora
 • Tela clara e de alto contraste para o sol, e escura para a noite
+• Toque e segure no mapa para ver a previsão de outro lugar e planejar o fim de semana de casa
 
 PRONTO QUANDO O SINAL NÃO ESTÁ
 • O mapa e a última previsão ficam no seu aparelho: o app abre na hora, mesmo sem internet
@@ -19,7 +20,7 @@ NADA SOBRE VOCÊ
 • Sua posição exata fica no seu aparelho
 
 AO LADO DAS SUAS CARTAS
-No iPad, deixe ao lado do seu app de navegação. O Sail Weather cuida só do tempo: não tem cartas, profundidades nem rotas.
+No iPad, deixe ao lado do seu app de navegação. O Vela e Tempo cuida só do tempo: não tem cartas, profundidades nem rotas.
 
 ONDE
 Costas do Brasil, dos Estados Unidos (sem Alasca e Havaí) e da Europa. Nós, metros e milímetros. Em português, inglês e espanhol.

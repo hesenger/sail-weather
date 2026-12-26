@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(Appearance.key) private var appearance = Appearance.automatic
+    @AppStorage("knowsLongPress") private var knowsLongPress = false
     @State private var recenterCount = 0
     @State private var isPanelOpen = true
     @State private var sheetPosition = SheetPosition.middle
@@ -26,20 +27,25 @@ struct RootView: View {
             let layout = LayoutKind(size: proxy.size)
             let panelWidth = layout == .wide ? min(460, proxy.size.width * 0.38) : min(380, proxy.size.width * 0.48)
             let sidePanelVisible = layout == .wide || (layout == .medium && isPanelOpen)
-            let sheetHeight = sheetPosition.height(in: proxy.size.height)
+            let sheetHeight = sheetPosition.height(in: proxy.size.height, extra: sheetExtra)
 
             // The same map stays on screen in every layout, so resizing keeps its position.
             ZStack(alignment: .topLeading) {
-                MapView(boat: model.position?.coordinate, area: model.place == nil ? nil : model.forecast?.grid,
+                MapView(boat: model.position?.coordinate, chosen: model.chosenPoint, area: model.place == nil ? nil : model.forecast?.grid,
                         isDark: colorScheme == .dark, language: Language.shared.mapLanguage, insets: mapInsets(layout, panelWidth, sidePanelVisible, sheetHeight),
-                        recenterCount: recenterCount)
+                        recenterCount: recenterCount) { point in
+                    knowsLongPress = true
+                    model.choose(point)
+                }
                     .ignoresSafeArea()
 
                 if layout == .compact {
                     controls(layout)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.bottom, min(sheetHeight, proxy.size.height * 0.6))
-                    BottomPanel(position: $sheetPosition, height: proxy.size.height, bottomInset: proxy.safeAreaInsets.bottom) {
+                    BottomPanel(position: $sheetPosition, height: proxy.size.height, extra: sheetExtra, bottomInset: proxy.safeAreaInsets.bottom) {
+                        chosenHeader
+                    } content: {
                         panel
                     }
                 } else {
@@ -47,7 +53,10 @@ struct RootView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.trailing, sidePanelVisible ? panelWidth : 0)
                     if sidePanelVisible {
-                        ScrollView { panel.padding(.bottom, 16) }
+                        VStack(spacing: 0) {
+                            chosenHeader
+                            ScrollView { panel.padding(.bottom, 16) }
+                        }
                             .frame(width: panelWidth)
                             .frame(maxHeight: .infinity)
                             .background(Palette.panel, ignoresSafeAreaEdges: [.vertical, .trailing])
@@ -62,7 +71,19 @@ struct RootView: View {
         .sheet(isPresented: $showsSyncDetails) { SyncDetailsView() }
     }
 
+    /// The smallest panel grows with the name of the chosen point, so the numbers stay visible.
+    private var sheetExtra: CGFloat { model.chosenPoint == nil ? 0 : ChosenPlaceHeader.height }
+
     private var panel: some View { NowPanel { showsSyncDetails = true } }
+
+    @ViewBuilder private var chosenHeader: some View {
+        if model.chosenPoint != nil { ChosenPlaceHeader(close: returnToBoat) }
+    }
+
+    private func returnToBoat() {
+        model.returnToBoat()
+        recenterCount += 1
+    }
 
     private func mapInsets(_ layout: LayoutKind, _ panel: CGFloat, _ visible: Bool, _ sheet: CGFloat) -> EdgeInsets {
         layout == .compact
@@ -84,6 +105,20 @@ struct RootView: View {
             }
             .containerCornerOffset(.leading, sizeToFit: true) // Clears the iPad window buttons.
             Spacer()
+            if !knowsLongPress, model.chosenPoint == nil, !model.hours.isEmpty {
+                Button { knowsLongPress = true } label: {
+                    HStack(spacing: 8) {
+                        Text("map.hint").multilineTextAlignment(.leading)
+                        Image(systemName: "xmark")
+                    }
+                    .label()
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background { Capsule().fill(Palette.panel).shadow(color: .black.opacity(0.25), radius: 4, y: 1) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("map-hint")
+            }
             HStack(spacing: 12) {
                 // One tap between sun and night, without opening settings.
                 MapButton(image: Image(colorScheme == .dark ? "sun-fill" : "moon-fill"),
@@ -94,7 +129,7 @@ struct RootView: View {
                 MapButton(image: Image(systemName: "gearshape.fill"), label: "settings.open") { showsSyncDetails = true }
                     .accessibilityIdentifier("open-details")
                 Spacer()
-                MapButton(image: Image("crosshair-simple-bold"), label: "map.recenter") { recenterCount += 1 }
+                MapButton(image: Image("crosshair-simple-bold"), label: "map.recenter") { returnToBoat() }
                     .accessibilityIdentifier("recenter")
             }
         }
@@ -123,9 +158,9 @@ struct MapButton: View {
 enum SheetPosition: CaseIterable {
     case peek, middle, full
 
-    func height(in total: CGFloat) -> CGFloat {
+    func height(in total: CGFloat, extra: CGFloat) -> CGFloat {
         switch self {
-        case .peek: min(196, total * 0.4)
+        case .peek: min(196 + extra, total * 0.5)
         case .middle: total * 0.56
         case .full: total * 0.92
         }
@@ -133,15 +168,17 @@ enum SheetPosition: CaseIterable {
 }
 
 /// Bottom panel dragged between three heights. The map behind stays usable.
-struct BottomPanel<Content: View>: View {
+struct BottomPanel<Header: View, Content: View>: View {
     @Binding var position: SheetPosition
     let height: CGFloat
+    let extra: CGFloat
     let bottomInset: CGFloat
+    @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     @GestureState private var drag: CGFloat = 0
 
     var body: some View {
-        let current = min(max(position.height(in: height) - drag, 120), height * 0.94)
+        let current = min(max(position.height(in: height, extra: extra) - drag, 120), height * 0.94)
         VStack(spacing: 0) {
             Capsule()
                 .fill(Palette.line)
@@ -152,10 +189,10 @@ struct BottomPanel<Content: View>: View {
                     DragGesture(coordinateSpace: .global)
                         .updating($drag) { value, state, _ in state = value.translation.height }
                         .onEnded { value in
-                            let target = position.height(in: height) - value.predictedEndTranslation.height
+                            let target = position.height(in: height, extra: extra) - value.predictedEndTranslation.height
                             withAnimation(.snappy(duration: 0.25)) {
                                 position = SheetPosition.allCases.min {
-                                    abs($0.height(in: height) - target) < abs($1.height(in: height) - target)
+                                    abs($0.height(in: height, extra: extra) - target) < abs($1.height(in: height, extra: extra) - target)
                                 }!
                             }
                         })
@@ -164,6 +201,7 @@ struct BottomPanel<Content: View>: View {
                 .accessibilityLabel("panel.handle")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("panel-handle")
+            header
             ScrollView { content.padding(.bottom, bottomInset + 16) }
         }
         .frame(height: current + bottomInset, alignment: .top)

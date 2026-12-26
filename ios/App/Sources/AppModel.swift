@@ -9,13 +9,10 @@ import SailCore
 final class AppModel {
     static let intervalChoices = [30, 60, 120, 180]
 
-    private(set) var forecast: AreaForecast?
-    private(set) var syncState = SyncState()
     private(set) var position: StoredPosition?
-    private(set) var isSyncing = false
     private(set) var isOnline = true
     private(set) var now = Date()
-    /// Hours at the boat, from the current one. Prepared here so that drawing never computes.
+    /// Hours at the place on screen, from the current one. Prepared here so that drawing never computes.
     private(set) var hours: [HourForecast] = []
     private(set) var outlook = Outlook(hours: [])
 
@@ -28,10 +25,10 @@ final class AppModel {
     var syncInterval: TimeInterval { Double(syncIntervalMinutes) * 60 }
 
     let location: LocationSource
-    @ObservationIgnored private let database: AppDatabase
-    @ObservationIgnored private let engine: SyncEngine
+    /// Saved apart, so looking at another place never drops the forecast of the boat.
+    private let boat: SavedPlace
+    private let chosen: SavedPlace
     @ObservationIgnored private let monitor = NWPathMonitor()
-    @ObservationIgnored private var observations: [AppDatabase.Observation] = []
     @ObservationIgnored private var nextSync: Task<Void, Never>?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var isActive = false
@@ -39,20 +36,19 @@ final class AppModel {
 
     init(options: LaunchOptions) {
         let started = ContinuousClock.now
-        database = Self.openDatabase(options)
-        engine = SyncEngine(database: database, provider: options.provider)
+        boat = SavedPlace(database: Self.openDatabase(options, name: options.databaseName), provider: options.provider)
+        chosen = SavedPlace(database: Self.openDatabase(options, name: "chosen-" + options.databaseName), provider: options.provider)
         location = LocationSource(fake: options.fakePosition, isDenied: options.deniesPosition)
         forcedOffline = options.isOffline
         isOnline = !options.isOffline
         let savedInterval = UserDefaults.standard.integer(forKey: "syncIntervalMinutes")
         syncIntervalMinutes = Self.intervalChoices.contains(savedInterval) ? savedInterval : 60
-        position = database.lastPositionNow()
+        position = boat.database.lastPositionNow()
+        boat.coordinate = position?.coordinate
+        chosen.coordinate = chosen.database.lastPositionNow()?.coordinate
 
         // Both calls deliver the saved data before returning.
-        observations = [
-            database.observeForecast { [weak self] in self?.receive($0) },
-            database.observeSyncState { [weak self] in self?.receive($0) },
-        ]
+        for place in [boat, chosen] { place.observe { [weak self] in self?.savedDataChanged() } }
         location.onUpdate = { [weak self] in self?.receive($0) }
         if !forcedOffline { watchNetwork() }
         let elapsed = ContinuousClock.now - started
@@ -60,10 +56,10 @@ final class AppModel {
             .notice("Saved data ready in \(elapsed.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))), privacy: .public)")
     }
 
-    private static func openDatabase(_ options: LaunchOptions) -> AppDatabase {
+    private static func openDatabase(_ options: LaunchOptions, name: String) -> AppDatabase {
         do {
             let folder = URL.applicationSupportDirectory.appending(path: "Database", directoryHint: .isDirectory)
-            let path = folder.appending(path: options.databaseName).path
+            let path = folder.appending(path: name).path
             #if DEBUG
             if options.resetsDatabase, options.databaseName != "sail.sqlite" {
                 for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + suffix) }
@@ -80,11 +76,42 @@ final class AppModel {
 
     // MARK: - Where
 
-    /// The point the forecast is for. Before the first GPS fix there is none, and nothing is downloaded.
-    var place: Coordinate? { position?.coordinate }
+    /// The point the forecast is for: the one chosen on the map, or the boat.
+    /// Without either there is none, and nothing is downloaded.
+    var place: Coordinate? { chosenPoint ?? position?.coordinate }
+    var chosenPoint: Coordinate? { chosen.coordinate }
+    /// Nautical miles from the boat to the chosen point.
+    var chosenDistance: Double? {
+        guard let chosenPoint, let position else { return nil }
+        return position.coordinate.distance(to: chosenPoint)
+    }
+
+    /// Near the boat, the forecast already saved for it is used, with or without internet.
+    private var needsOwnForecast: Bool { chosenPoint.map { boat.forecast?.grid.contains($0) != true } ?? false }
+    private var shown: SavedPlace { needsOwnForecast ? chosen : boat }
+    private var inUse: [SavedPlace] { needsOwnForecast ? [boat, chosen] : [boat] }
+
+    var forecast: AreaForecast? { shown.forecast }
+    var syncState: SyncState { shown.syncState }
+    var isSyncing: Bool { shown.isSyncing }
     var isOutsideArea: Bool {
         guard let forecast, let place else { return false }
         return !forecast.grid.contains(place)
+    }
+
+    func choose(_ point: Coordinate) {
+        chosen.coordinate = point
+        refreshDerived()
+        Task { try? await chosen.database.savePosition(StoredPosition(coordinate: point, recordedAt: Date())) }
+        // Starts before the next frame, so the result of a previous point is never shown for this one.
+        if needsOwnForecast { Task.immediate { await sync([chosen], .userInitiated) } }
+    }
+
+    func returnToBoat() {
+        guard chosenPoint != nil else { return }
+        chosen.coordinate = nil
+        refreshDerived()
+        Task { try? await chosen.database.clearPosition() }
     }
 
     // MARK: - Sync
@@ -94,27 +121,21 @@ final class AppModel {
                    interval: syncInterval, now: now)
     }
 
-    var nextSyncAt: Date? {
-        syncState.lastAttemptAt == nil ? nil : SyncSchedule.nextSync(after: syncState, interval: syncInterval)
+    var nextSyncAt: Date? { syncState.lastAttemptAt == nil ? nil : nextSync(of: shown) }
+
+    private func nextSync(of place: SavedPlace) -> Date {
+        SyncSchedule.nextSync(after: place.syncState, interval: syncInterval)
     }
 
-    func syncNow() { Task { await sync(.userInitiated) } }
+    func syncNow() { Task { await sync(inUse, .userInitiated) } }
 
-    func syncInBackground() async { await sync(.automatic) }
+    func syncInBackground() async { await sync(inUse, .automatic) }
 
-    private func sync(_ policy: NetworkPolicy) async {
-        guard let center = place else { return }
-        isSyncing = true
-        let outcome = await engine.sync(around: center, policy: policy)
-        isSyncing = false
+    private func sync(_ places: [SavedPlace], _ policy: NetworkPolicy) async {
+        let tasks = places.map { place in Task.immediate { await place.sync(policy) } }
+        for task in tasks { await task.value }
         now = Date()
-        // The first GPS fix often arrives during the first download, which was for another place.
-        let succeeded = outcome == .downloaded || outcome == .alreadyUpToDate
-        if succeeded, let place, place.distance(to: center) >= ForecastGrid.recenterDistance {
-            await sync(policy)
-        } else {
-            scheduleNextSync()
-        }
+        scheduleNextSync()
     }
 
     func becomeActive() {
@@ -124,8 +145,8 @@ final class AppModel {
         location.start()
         refreshDerived()
         // Coming back to the app always checks, except right after a sync.
-        let recent = syncState.lastSuccessAt.map { now.timeIntervalSince($0) < 60 } ?? false
-        if !recent, isOnline { Task { await sync(.automatic) } } else { scheduleNextSync() }
+        let due = inUse.filter { place in place.syncState.lastSuccessAt.map { now.timeIntervalSince($0) >= 60 } ?? true }
+        if !due.isEmpty, isOnline { Task { await sync(due, .automatic) } } else { scheduleNextSync() }
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))
@@ -147,12 +168,15 @@ final class AppModel {
     private func scheduleNextSync() {
         nextSync?.cancel()
         guard isActive, isOnline else { return }
-        let date = SyncSchedule.nextSync(after: syncState, interval: syncInterval)
+        guard let date = inUse.filter({ $0.coordinate != nil }).map(nextSync(of:)).min() else { return }
         nextSync = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(5, date.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }
             // Runs in its own task: scheduling the next one cancels this one.
-            Task { await self?.sync(.automatic) }
+            Task {
+                guard let self else { return }
+                await self.sync(self.inUse.filter { self.nextSync(of: $0) <= Date() }, .automatic)
+            }
         }
     }
 
@@ -167,28 +191,31 @@ final class AppModel {
     private func networkChanged(_ online: Bool) {
         guard online != isOnline else { return }
         isOnline = online
-        if online, isActive { Task { await sync(.automatic) } } else { nextSync?.cancel() }
+        if online, isActive { Task { await sync(inUse, .automatic) } } else { nextSync?.cancel() }
     }
 
     // MARK: - Incoming values
 
-    private func receive(_ forecast: AreaForecast?) {
-        self.forecast = forecast
+    private func savedDataChanged() {
         refreshDerived()
+        // The boat moved away and its forecast no longer covers the chosen point.
+        if isActive, needsOwnForecast, let chosenPoint, chosen.forecast?.grid.contains(chosenPoint) != true,
+           isOnline, !chosen.isSyncing, chosen.syncState.consecutiveFailures == 0 {
+            Task { await sync([chosen], .automatic) }
+        }
     }
-
-    private func receive(_ state: SyncState) { syncState = state }
 
     private func receive(_ position: StoredPosition) {
         let previous = self.position
         self.position = position
+        boat.coordinate = position.coordinate
         refreshDerived()
         let moved = previous.map { $0.coordinate.distance(to: position.coordinate) } ?? .infinity
         let age = previous.map { position.recordedAt.timeIntervalSince($0.recordedAt) } ?? .infinity
-        if moved > 0.05 || age > 60 { Task { try? await database.savePosition(position) } }
-        let isFar = forecast.map { $0.grid.center.distance(to: position.coordinate) >= ForecastGrid.recenterDistance } ?? true
-        if isFar, isOnline, !isSyncing, syncState.consecutiveFailures == 0 {
-            Task { await sync(.automatic) }
+        if moved > 0.05 || age > 60 { Task { try? await boat.database.savePosition(position) } }
+        let isFar = boat.forecast.map { $0.grid.center.distance(to: position.coordinate) >= ForecastGrid.recenterDistance } ?? true
+        if isFar, isOnline, !boat.isSyncing, boat.syncState.consecutiveFailures == 0 {
+            Task { await sync([boat], .automatic) }
         }
     }
 

@@ -8,7 +8,7 @@ final class SailWeatherUITests: XCTestCase {
 
     private func launch(_ scenario: String, position: String = "-23.1,-44.25") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic", "-databaseName", database, "-fakePosition", position, "-fakeWeather", scenario]
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic", "-knowsLongPress", "NO", "-databaseName", database, "-fakePosition", position, "-fakeWeather", scenario]
         app.launch()
         return app
     }
@@ -86,6 +86,80 @@ final class SailWeatherUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["no-position"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["open-settings"].exists)
         XCTAssertFalse(app.staticTexts["wind-now"].waitForExistence(timeout: 3))
+    }
+
+    private func onMap(_ app: XCUIApplication, _ x: Double, _ y: Double) -> XCUICoordinate {
+        app.descendants(matching: .any)["map"].firstMatch.coordinate(withNormalizedOffset: .init(dx: x, dy: y))
+    }
+
+    private func attach(_ name: String) {
+        Thread.sleep(forTimeInterval: 1) // Lets the map finish drawing.
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testHoldingTheMapShowsAPlaceNearby() {
+        let app = launch("ok")
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["map-hint"].exists)
+        attach("hint")
+        onMap(app, 0.3, 0.25).press(forDuration: 1)
+        let place = app.staticTexts["chosen-place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5))
+        waitForLabel(place, containing: "MN de você", timeout: 3)
+        XCTAssertTrue(app.staticTexts["wind-now"].exists)
+        XCTAssertFalse(app.buttons["map-hint"].exists)
+        attach("chosen-near")
+        app.buttons["toggle-appearance"].tap()
+        attach("chosen-other-appearance")
+        // The name of the place stays with the numbers while they scroll.
+        app.buttons["sync-badge"].swipeUp()
+        XCTAssertTrue(place.isHittable)
+        attach("chosen-scrolled")
+        app.buttons["recenter"].tap()
+        XCTAssertTrue(place.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["wind-now"].exists)
+    }
+
+    /// A distant place has its own saved forecast, and the one of the boat stays saved.
+    func testDistantPlaceIsKeptWithoutInternetAndSoIsTheBoat() {
+        var app = launch("ok")
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 10))
+        for _ in 0..<3 { onMap(app, 0.3, 0.1).press(forDuration: 0.05, thenDragTo: onMap(app, 0.3, 0.4)) }
+        onMap(app, 0.3, 0.25).press(forDuration: 1)
+        XCTAssertTrue(app.staticTexts["chosen-place"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 10))
+        let label = app.staticTexts["chosen-place"].label
+        attach("chosen-far")
+        app.terminate()
+
+        app = launch("offline")
+        XCTAssertTrue(app.staticTexts["chosen-place"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["chosen-place"].label, label)
+        XCTAssertTrue(app.staticTexts["wind-now"].exists)
+        app.buttons["leave-chosen"].tap()
+        XCTAssertTrue(app.staticTexts["chosen-place"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["wind-now"].exists)
+        app.terminate()
+
+        app = launch("offline")
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["chosen-place"].exists)
+    }
+
+    func testPlaceCanBeChosenWithoutGPS() {
+        let app = launch("ok", position: "denied")
+        XCTAssertTrue(app.staticTexts["no-position"].waitForExistence(timeout: 10))
+        attach("overview")
+        onMap(app, 0.4, 0.3).press(forDuration: 1)
+        let place = app.staticTexts["chosen-place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["no-position"].exists)
+        attach("chosen-without-gps")
+        app.buttons["leave-chosen"].tap()
+        XCTAssertTrue(app.staticTexts["no-position"].waitForExistence(timeout: 3))
     }
 
     func testStaleForecastIsFlagged() {

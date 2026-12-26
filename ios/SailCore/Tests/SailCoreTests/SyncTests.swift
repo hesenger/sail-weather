@@ -78,6 +78,13 @@ struct SyncTests {
         #expect(try await database.forecast() == saved)
     }
 
+    @Test func savedPositionCanBeCleared() async throws {
+        try await database.savePosition(StoredPosition(coordinate: ilhaGrande, recordedAt: clock.now))
+        #expect(try await database.lastPosition()?.coordinate == ilhaGrande)
+        try await database.clearPosition()
+        #expect(try await database.lastPosition() == nil)
+    }
+
     /// A server that stopped publishing must not be downloaded from again and again.
     @Test func sameRunIsNotDownloadedTwice() async throws {
         #expect(await sync() == .downloaded)

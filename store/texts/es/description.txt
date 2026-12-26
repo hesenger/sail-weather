@@ -1,13 +1,14 @@
-¿Este fin de semana es bueno para navegar? Abre Sail Weather, mira el viento, la lluvia y las olas alrededor de tu barco, y decide.
+¿Este fin de semana es bueno para navegar? Abre Vela y Tiempo, mira el viento, la lluvia y las olas alrededor de tu barco, y decide.
 
 DATOS PÚBLICOS, FÁCILES DE USAR
-Algunos de los mejores modelos del tiempo del mundo son de instituciones públicas, y sus datos están abiertos a todos. Solo que no son fáciles de leer. Sail Weather es una forma simple y práctica de llegar a ellos: sin suscripción, sin precio, sin nada que desbloquear.
+Algunos de los mejores modelos del tiempo del mundo son de instituciones públicas, y sus datos están abiertos a todos. Solo que no son fáciles de leer. Vela y Tiempo es una forma simple y práctica de llegar a ellos: sin suscripción, sin precio, sin nada que desbloquear.
 
 FÁCIL DE LEER EN CUBIERTA
 • Números grandes para el viento y la racha, con color según la fuerza
 • Líneas cortas para lo que cambia: cuándo sube el viento, cuándo rola, cuándo llueve
 • Viento, racha, dirección, lluvia, altura y período de las olas, hora a hora
 • Pantalla clara y de alto contraste para el sol, y oscura para la noche
+• Mantén pulsado el mapa para ver el pronóstico de otro lugar y planear el fin de semana desde casa
 
 LISTA CUANDO NO HAY SEÑAL
 • El mapa y el último pronóstico quedan en tu dispositivo: la app abre al instante, incluso sin internet
@@ -19,7 +20,7 @@ NADA SOBRE TI
 • Tu posición exacta se queda en tu dispositivo
 
 JUNTO A TUS CARTAS
-En el iPad, tenla al lado de tu app de navegación. Sail Weather trata solo del tiempo: no tiene cartas, profundidades ni rutas.
+En el iPad, tenla al lado de tu app de navegación. Vela y Tiempo trata solo del tiempo: no tiene cartas, profundidades ni rutas.
 
 DÓNDE
 Costas de Brasil, Estados Unidos (sin Alaska ni Hawái) y Europa. Nudos, metros y milímetros. En español, inglés y portugués de Brasil.

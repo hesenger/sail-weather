@@ -11,7 +11,7 @@ final class StoreScreenshots: XCTestCase {
             for appearance in ["light", "dark"] {
                 let app = XCUIApplication()
                 app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-language", "automatic",
-                                       "-databaseName", "store-\(UUID().uuidString).sqlite", "-fakePosition", place, "-appearance", appearance]
+                                       "-databaseName", "store-\(UUID().uuidString).sqlite", "-fakePosition", place, "-appearance", appearance, "-knowsLongPress", "YES"]
                 app.launch()
                 XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 20))
                 capture("\(language)-\(appearance)")

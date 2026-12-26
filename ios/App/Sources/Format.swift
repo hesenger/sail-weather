@@ -43,6 +43,9 @@ enum Format {
 
     static func seconds(_ value: Double?) -> String { value.map { String(Int($0.rounded())) } ?? missing }
 
+    /// Nautical miles, with a decimal only where it matters.
+    static func miles(_ value: Double) -> String { value < 9.95 ? decimal(value) : value.formatted(.number.precision(.fractionLength(0)).locale(locale)) }
+
     /// Short age: `agora`, `12 min`, `3 h`, `2 d`.
     static func age(_ date: Date, now: Date) -> String {
         let minutes = max(0, Int(now.timeIntervalSince(date) / 60))

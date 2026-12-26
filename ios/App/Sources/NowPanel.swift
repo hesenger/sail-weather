@@ -1,7 +1,7 @@
 import SailCore
 import SwiftUI
 
-/// The weather at the boat: now, in one sentence, and hour by hour.
+/// The weather at the boat or at the chosen point: now, in one sentence, and hour by hour.
 struct NowPanel: View {
     @Environment(AppModel.self) private var model
     let showDetails: () -> Void
@@ -53,6 +53,42 @@ struct NowPanel: View {
     }
 }
 
+/// Stays above the numbers of another place while they scroll, so they are never taken for the ones at the boat.
+struct ChosenPlaceHeader: View {
+    static let height: CGFloat = 56
+    @Environment(AppModel.self) private var model
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "mappin.and.ellipse").font(.title3.bold()).foregroundStyle(Palette.action)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("chosen.title").modifier(Archivo(size: 19, weight: 700, relativeTo: .title3))
+                Text(detail).label().foregroundStyle(Palette.label)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("chosen-place")
+            Spacer(minLength: 0)
+            Button(action: close) {
+                Image(systemName: "xmark").font(.title3.bold()).foregroundStyle(Palette.action)
+                    .frame(width: 56, height: Self.height).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.position == nil ? "action.close" : "map.recenter")
+            .accessibilityIdentifier("leave-chosen")
+        }
+        .padding(.leading, 16)
+        .frame(height: Self.height)
+    }
+
+    private var detail: String {
+        if let miles = model.chosenDistance { return tr("chosen.distance \(Format.miles(miles))") }
+        return model.chosenPoint?.degreesAndMinutes ?? ""
+    }
+}
+
 /// Before the first GPS fix there is no place to show the weather of.
 struct NoPosition: View {
     @Environment(AppModel.self) private var model
@@ -70,6 +106,7 @@ struct NoPosition: View {
                 SyncBadge(action: showDetails)
             }
             Text(isDenied ? "noPosition.denied.message" : "noPosition.waiting.message").label().foregroundStyle(Palette.label)
+            Text("map.hint").label()
             if isDenied {
                 Button { openURL(URL(string: UIApplication.openSettingsURLString)!) } label: {
                     Text("noPosition.settings")
@@ -113,12 +150,14 @@ struct EmptyForecast: View {
     private var isOutsideCoverage: Bool { model.syncState.lastFailure == .outsideCoverage }
 
     private var title: LocalizedStringKey {
+        if model.isSyncing { return "empty.loading.title" }
         if isOutsideCoverage { return "empty.uncovered.title" }
         if model.forecast == nil { return "empty.title" }
         return model.isOutsideArea ? "empty.outside.title" : "empty.ended.title"
     }
 
     private var message: LocalizedStringKey {
+        if model.isSyncing { return "empty.loading.message" }
         if isOutsideCoverage { return "failure.outsideCoverage" }
         if model.forecast == nil { return "empty.message" }
         return model.isOutsideArea ? "empty.outside.message" : "empty.ended.message"

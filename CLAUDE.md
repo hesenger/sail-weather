@@ -52,7 +52,7 @@ Cada etapa mede essas metas e informa o resultado. Etapa que não cumpre a meta 
 - **Agora:** vento, rajada, direção, chuva e ondas na minha posição, em números grandes e com uma frase simples. Exemplo: "Leste, 12 nós, rajadas de 18. Aumenta até as 15h. Chuva a partir das 17h."
 - **Próximas horas:** linha do tempo de hora em hora, com destaque para mudanças: vento subindo ou virando, chuva chegando, onda crescendo.
 - **Mapa da região:** cerca de 50 milhas náuticas para cada lado do GPS. Uma camada por vez: vento, chuva ou ondas. Um controle deslizante de horário mostra a evolução. Vento com setas e cores.
-- **Tocar no mapa:** mostra a previsão daquele ponto. Um ponto pode ser salvo como local favorito.
+- **Tocar e segurar no mapa:** mostra a previsão daquele ponto, com a distância até o barco sempre ao lado dos números. O X ou o botão do GPS volta ao barco. O ponto fica salvo ao fechar o app. Sem favoritos, por decisão do dono do projeto.
 - **Próximos dias:** tabela hora a hora, com até 7 dias.
 - **Confiança:** aviso simples quando ECMWF, GFS e ICON divergem, com a comparação completa ao tocar.
 
@@ -133,15 +133,16 @@ Mapa base (arquivo incluído no app) -> MapLibre
 3. Havendo rodada nova, baixar os blocos em paralelo, validar e trocar em uma única transação.
 4. Um `actor` garante uma sincronização por vez. Falha mantém os dados e agenda nova tentativa com espera progressiva.
 5. "Sincronizado há" conta desde a última verificação completa com sucesso, mesmo sem rodada nova. "Idade da previsão" conta desde a hora da rodada.
-6. No Modo de Dados Reduzidos, só os botões manuais baixam dados: "Sincronizar agora" e "Preparar saída", que baixa a área e os favoritos.
+6. No Modo de Dados Reduzidos, só os botões manuais baixam dados: "Sincronizar agora" e "Preparar saída", que baixa a área.
+7. O barco e o ponto escolhido têm bancos separados (`SavedPlace.swift`), então ver outro lugar nunca apaga a previsão do barco. Ponto dentro da área salva do barco usa a previsão dele, sem baixar nada.
 
 ## Etapas
 
 1. **Base:** mapa offline, minha posição, banco, sincronização da área, indicador e tela "Agora" com as próximas horas.
-2. **Mapa do tempo:** camadas de vento, chuva e ondas, controle de horário e toque em um ponto.
-3. **Próximos dias e confiança:** tabela hora a hora, favoritos e comparação de modelos.
+2. **Mapa do tempo:** camadas de vento, chuva e ondas, controle de horário (tocar e segurar em um ponto já existe).
+3. **Próximos dias e confiança:** tabela hora a hora e comparação de modelos.
 4. **Uso no barco:** limites configuráveis com destaque, modo noturno vermelho e ajustes de leitura no sol.
-5. **Backup:** exportar, restaurar e mesclar favoritos e ajustes por UUID, sem duplicar nem apagar.
+5. **Backup:** exportar, restaurar e mesclar ajustes por UUID, sem duplicar nem apagar.
 
 Cada etapa inclui testes automatizados com fixtures, o provider falso (sem internet, rede lenta, queda, resposta inválida, dados vencidos) e screenshots nos dois simuladores, nas orientações, larguras e modos de cor já existentes. O teste real é no iPhone; o do iPad fica pendente até haver aparelho.
 

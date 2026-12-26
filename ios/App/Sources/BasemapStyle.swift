@@ -5,6 +5,7 @@ import UIKit
 /// Everything it points to is inside the app.
 enum BasemapStyle {
     static let positionSource = "position"
+    static let chosenSource = "chosen"
     static let areaSource = "area"
 
     static func url(dark: Bool, language: String) -> URL {

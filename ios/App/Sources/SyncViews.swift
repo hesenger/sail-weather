@@ -125,6 +125,8 @@ struct SyncDetailsView: View {
                     row("details.coordinates", Text(verbatim: model.position?.coordinate.degreesAndMinutes ?? Format.missing))
                     // A boat that stays still gets no new position, so the time is not a problem by itself.
                     row("details.positionTime", time(model.position?.recordedAt))
+                    if let point = model.chosenPoint { row("chosen.title", Text(verbatim: point.degreesAndMinutes)) }
+                    Text("map.hint").font(.callout)
                     Text("waves.warning").font(.callout)
                 }
                 Section("details.display") {
