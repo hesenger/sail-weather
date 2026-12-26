@@ -1,0 +1,32 @@
+name: trial
+# Temporary, only on the better-wind branch: measures, never publishes.
+on:
+  push:
+    branches: [better-wind]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: {run: {working-directory: data}}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: {go-version: "1.25", cache-dependency-path: "data/internal/om/*"}
+      - run: go vet ./... && go test ./...
+      - run: go build -o swd . && ./swd -out out && cat out/v2/index.json | head -c 500
+      - run: tar cf v.tar out/*/index.json out/*/*/-24-046.bin out/*/*/+24-082.bin out/*/*/+38-010.bin
+      - uses: actions/upload-artifact@v4
+        with: {name: tiles, path: data/v.tar, retention-days: 3}
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: {run: {working-directory: data/cmd/check/stations}}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -I dense.py && python3 -I calib.py
+      - run: python3 -I sea.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: history, path: "data/cmd/check/stations/*.pkl", retention-days: 3}

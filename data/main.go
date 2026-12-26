@@ -320,12 +320,28 @@ func build(ctx context.Context, hours int, names []string, out string, parallel 
 		}
 	}
 
+	// v1 is the plain ECMWF forecast that version 1.0 of the apps describes.
+	if err := write(ctx, filepath.Join(out, "v1"), "v1", published{Run: run, Hours: hours}, tiles, points, data, to); err != nil {
+		return err
+	}
+	models := blend(ctx, c, rs, points, run, data)
+	if err := write(ctx, filepath.Join(out, "v2"), "v2", published{Run: run, Hours: hours, Models: models}, tiles, points, data, to); err != nil {
+		return err
+	}
+	log.Printf("downloaded %.0f MB in %d requests, first read %s, all %s",
+		float64(c.Bytes.Load())/1e6, c.Requests.Load(), read.Round(time.Second/10), time.Since(start).Round(time.Second/10))
+	return nil
+}
+
+// write encodes the tiles of a run and publishes them when there is an address.
+func write(ctx context.Context, out, version string, index published, tiles []tile, points []uint32, data [][][]float32, to string) error {
+	run := index.Run
 	dir := filepath.Join(out, run.Format("20060102T1504Z"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	size := map[string]int{}
-	count := map[string]int{}
+	total := 0
+	var wg sync.WaitGroup
 	var mu sync.Mutex
 	sem := make(chan struct{}, runtime.NumCPU())
 	var werr error
@@ -345,8 +361,7 @@ func build(ctx context.Context, hours int, names []string, out string, parallel 
 			if err != nil {
 				werr = err
 			}
-			size[t.Region] += len(b)
-			count[t.Region]++
+			total += len(b)
 			list = append(list, t.name())
 		}()
 	}
@@ -355,30 +370,22 @@ func build(ctx context.Context, hours int, names []string, out string, parallel 
 		return werr
 	}
 	slices.Sort(list)
-	index, err := json.Marshal(published{run, hours, list})
+	index.Tiles = list
+	b, err := json.Marshal(index)
 	if err != nil {
 		return err
 	}
 	// The index is replaced last, so readers never see half a run.
 	tmp := filepath.Join(out, "index.json.tmp")
-	if err := os.WriteFile(tmp, index, 0o644); err != nil {
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
 		return err
 	}
 	if err := os.Rename(tmp, filepath.Join(out, "index.json")); err != nil {
 		return err
 	}
-	total := 0
-	for _, r := range rs {
-		total += size[r.name]
-		log.Printf("%s: %d tiles, %.1f MB", r.name, count[r.name], float64(size[r.name])/1e6)
-	}
-	log.Printf("total %.1f MB, downloaded %.0f MB in %d requests, read %s, all %s", float64(total)/1e6,
-		float64(c.Bytes.Load())/1e6, c.Requests.Load(), read.Round(time.Second/10), time.Since(start).Round(time.Second/10))
+	log.Printf("%s: %d tiles, %.1f MB", version, len(list), float64(total)/1e6)
 	if to != "" {
-		if err := upload(ctx, to, os.Getenv("UPLOAD_TOKEN"), out, filepath.Base(dir), list); err != nil {
-			return err
-		}
-		log.Printf("published, %s in all", time.Since(start).Round(time.Second/10))
+		return upload(ctx, to, version, os.Getenv("UPLOAD_TOKEN"), out, filepath.Base(dir), list)
 	}
 	return nil
 }

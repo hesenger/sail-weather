@@ -17,7 +17,9 @@ import (
 type published struct {
 	Run   time.Time `json:"run"`
 	Hours int       `json:"hours"`
-	Tiles []string  `json:"tiles"`
+	// Models lists the wind models of each region besides ECMWF.
+	Models map[string][]string `json:"models,omitempty"`
+	Tiles  []string            `json:"tiles"`
 }
 
 // alreadyPublished tells whether the public index has this run or a newer one.
@@ -47,7 +49,7 @@ func alreadyPublished(ctx context.Context, url string, run time.Time) (bool, err
 }
 
 // upload sends every tile, and the index only after all of them arrived.
-func upload(ctx context.Context, base, token, out, run string, tiles []string) error {
+func upload(ctx context.Context, base, version, token, out, run string, tiles []string) error {
 	if token == "" {
 		return errors.New("UPLOAD_TOKEN is empty")
 	}
@@ -60,14 +62,14 @@ func upload(ctx context.Context, base, token, out, run string, tiles []string) e
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			errs[i] = put(ctx, base+"/v1/runs/"+run+"/"+t+".bin", token, filepath.Join(out, run, t+".bin"))
+			errs[i] = put(ctx, base+"/"+version+"/runs/"+run+"/"+t+".bin", token, filepath.Join(out, run, t+".bin"))
 		}()
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	return put(ctx, base+"/v1/index.json", token, filepath.Join(out, "index.json"))
+	return put(ctx, base+"/"+version+"/index.json", token, filepath.Join(out, "index.json"))
 }
 
 func put(ctx context.Context, url, token, file string) (err error) {
