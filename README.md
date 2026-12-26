@@ -15,7 +15,7 @@ model point. Waves over land are missing, never zero. Gust and rain describe
 the hour before each time.
 
 The hourly job `.github/workflows/forecast.yml` publishes to
-`https://data.simplestcode.io/v1/index.json` and
+`https://sailweather-data.simplestcode.io/v1/index.json` and
 `v1/runs/<run>/<tile>.bin`, through the small upload gate in `worker/`.
 
 Weather data by Open-Meteo.com and ECMWF, CC BY 4.0. Code under GPL-2.0, as

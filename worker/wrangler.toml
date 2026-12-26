@@ -2,7 +2,7 @@ name = "sail-weather-upload"
 main = "index.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "data-upload.simplestcode.io", custom_domain = true }]
+routes = [{ pattern = "sailweather-upload.simplestcode.io", custom_domain = true }]
 
 [[r2_buckets]]
 binding = "DATA"

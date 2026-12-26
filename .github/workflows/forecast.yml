@@ -19,7 +19,7 @@ jobs:
           cache-dependency-path: internal/om/*
       - run: go test ./internal/grid
       - run: go build -o sail-weather-data .
-      - run: ./sail-weather-data -upload "$UPLOAD_URL" -published https://data.simplestcode.io/v1/index.json
+      - run: ./sail-weather-data -upload "$UPLOAD_URL" -published https://sailweather-data.simplestcode.io/v1/index.json
         env:
           UPLOAD_URL: ${{ vars.UPLOAD_URL }}
           UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
