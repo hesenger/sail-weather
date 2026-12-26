@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -152,7 +154,8 @@ fun DetailsOverlay(isVisible: Boolean, model: AppModel, settings: Settings, clos
             val background = if (palette.isDark) palette.panel else palette.tile
             val frame = if (isSheet) Modifier.padding(vertical = 40.dp).width(620.dp).shadow(16.dp, RoundedCornerShape(28.dp)) else Modifier
             Column(
-                frame.fillMaxSize().background(background).clickable(remember { MutableInteractionSource() }, null) {}.padding(bars),
+                // Touches stop here. A clickable would join everything inside in one element for TalkBack.
+                frame.fillMaxSize().background(background).pointerInput(Unit) { detectTapGestures {} }.padding(bars),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val name = LICENSES.firstOrNull { it.second == license }?.first
@@ -261,7 +264,7 @@ private fun Details(model: AppModel, settings: Settings, showLicenses: () -> Uni
         }
         Section(R.string.details_privacy) {
             Paragraph(texts[R.string.details_privacy_text])
-            LinkLine(texts[R.string.details_privacy_link], "privacy-policy") { context.browse("https://simplestcode.io/sail-weather/privacy/") }
+            LinkLine(texts[R.string.details_privacy_link], "privacy-policy") { context.browse(texts.privacyPolicy) }
         }
     }
 }

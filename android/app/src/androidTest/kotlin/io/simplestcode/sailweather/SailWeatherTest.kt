@@ -1,18 +1,23 @@
 package io.simplestcode.sailweather
 
+import android.app.UiAutomation
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +28,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,10 +100,14 @@ class SailWeatherTest {
     private fun waitForLabel(tag: String, text: String, seconds: Long = 10) =
         compose.waitUntil("'$text' in $tag", seconds * 1000) { exists(tag) && label(tag).contains(text, ignoreCase = true) }
 
+    private fun mapPoint(x: Float, y: Float): Offset {
+        val bounds = compose.onNodeWithTag("map").fetchSemanticsNode().boundsInWindow
+        return Offset(bounds.left + bounds.width * x, bounds.top + bounds.height * y)
+    }
+
     /** The map listens to real touches with real time, not to the ones of the test clock. */
     private fun touchMap(x: Float, y: Float, toY: Float = y, holdMillis: Long = 0) {
-        val bounds = compose.onNodeWithTag("map").fetchSemanticsNode().boundsInWindow
-        fun at(share: Float) = Offset(bounds.left + bounds.width * x, bounds.top + bounds.height * share)
+        fun at(share: Float) = mapPoint(x, share)
         val start = SystemClock.uptimeMillis()
         fun send(action: Int, point: Offset) {
             val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
@@ -256,7 +266,6 @@ class SailWeatherTest {
     @Test fun placeCanBeChosenWithoutGps() {
         launch("ok", position = "denied")
         waitFor("no-position")
-        // The overview shows the Atlantic: this point is in it, far from any coast or not. Only the place matters here.
         holdMap(0.4f, 0.3f)
         assertTrue(label("chosen-place"), Regex("""\d{2}° \d{2}\.\d{3}' [NS]""").containsMatchIn(label("chosen-place")))
         assertTrue(!exists("no-position"))
@@ -299,7 +308,13 @@ class SailWeatherTest {
         waitFor("outlook")
         val texts = compose.onNodeWithTag("outlook").fetchSemanticsNode().config[SemanticsProperties.Text]
         assertTrue(texts.size in 2..3)
-        assertTrue(texts.none { it.text.contains('\n') })
+        val lines = compose.onAllNodes(hasAnyAncestor(hasTestTag("outlook")), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
+            assertTrue(!layouts.single().hasVisualOverflow)
+            layouts.single().lineCount
+        }
+        assertEquals(texts.map { 1 }, lines)
         assertTrue(texts.last().text.contains("chuva", ignoreCase = true))
     }
 
@@ -343,6 +358,72 @@ class SailWeatherTest {
         assertEquals(Language.PORTUGUESE, Settings(app).language)
     }
 
+    @Test fun nameOfTheChosenPlaceStaysInTheSidePanel() {
+        launch("ok")
+        waitFor("wind-now")
+        try {
+            // The emulator may ignore the first request, while it still turns back from an earlier one.
+            repeat(5) {
+                if (exists("toggle-panel")) return@repeat
+                assertTrue(instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_90))
+                SystemClock.sleep(1000)
+            }
+            waitFor("toggle-panel")
+            holdMap(0.25f, 0.4f)
+            val before = compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot
+            val wind = compose.onNodeWithTag("wind-now").fetchSemanticsNode().positionInRoot.y
+            compose.onNodeWithTag("panel").performTouchInput { swipeUp() }
+            compose.waitForIdle()
+            assertTrue(compose.onNodeWithTag("wind-now").fetchSemanticsNode().positionInRoot.y < wind)
+            compose.onNodeWithTag("chosen-place").assertIsDisplayed()
+            assertEquals(before, compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot)
+        } finally {
+            instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
+            instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        }
+    }
+
+    /** The boat is a full red circle, the chosen place is a blue ring with a white center. */
+    @Test fun boatIsADotAndTheChosenPlaceIsARing() {
+        launch("ok")
+        waitFor("wind-now")
+        waitForColor(BOAT) { screen -> BOAT in colors(screen) }
+        assertTrue(RING !in colors(screen()))
+        holdMap(0.3f, 0.25f)
+        val point = mapPoint(0.3f, 0.25f)
+        val density = app.resources.displayMetrics.density
+        waitForColor(RING) { it.getPixel((point.x + 13 * density).toInt(), point.y.toInt()) == RING }
+        val screen = screen()
+        assertEquals(Color.WHITE, screen.getPixel(point.x.toInt(), point.y.toInt()))
+        assertTrue(BOAT in colors(screen))
+    }
+
+    @Test fun overviewOfTheAtlanticBeforeTheFirstPosition() {
+        launch("ok", position = "denied")
+        waitFor("no-position")
+        waitForColor(SEA) { SEA in colors(it) && LAND in colors(it) }
+        val colors = colors(screen())
+        assertTrue(BOAT !in colors && RING !in colors)
+    }
+
+    private fun screen(): Bitmap = instrumentation.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+
+    /** The colors of the map above the buttons. */
+    private fun colors(screen: Bitmap): Set<Int> {
+        val height = screen.height / 3
+        val pixels = IntArray(screen.width * height)
+        screen.getPixels(pixels, 0, screen.width, 0, 0, screen.width, height)
+        return pixels.toSet()
+    }
+
+    private fun waitForColor(color: Int, condition: (Bitmap) -> Boolean) {
+        repeat(20) {
+            if (condition(screen())) return
+            SystemClock.sleep(500)
+        }
+        throw AssertionError("Color ${Integer.toHexString(color)} is not on the map")
+    }
+
     @Test fun placeWithoutForecastIsExplained() {
         launch("ok", position = "10,100")
         waitForText("Sem previsão para esta região")
@@ -364,5 +445,12 @@ class SailWeatherTest {
     private fun <T> onDatabase(name: String, block: suspend (AppDatabase) -> T): T {
         val database = AppDatabase(app, name)
         return try { runBlocking { block(database) } } finally { database.close() }
+    }
+
+    private companion object {
+        const val BOAT = 0xFFFF383C.toInt()
+        const val RING = 0xFF0033A0.toInt()
+        const val SEA = 0xFFA8D3EE.toInt()
+        const val LAND = 0xFFFBF6E6.toInt()
     }
 }

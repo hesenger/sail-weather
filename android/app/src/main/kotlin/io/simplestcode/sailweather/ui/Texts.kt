@@ -24,6 +24,9 @@ class Texts(private val resources: Resources, region: String, private val is24Ho
     /** The map has names in the languages of the interface only. */
     val language: String = resources.getString(R.string.language_code)
 
+    /** The policy in the language on screen. English has no prefix. */
+    val privacyPolicy: String = "https://simplestcode.io" + (if (language == "en") "" else "/$language") + "/sail-weather/privacy/"
+
     /** Words follow the language of the interface; the region is the one of the device. */
     private val locale: Locale = Locale.Builder().setLanguage(language).setRegion(region).build()
     private val oneDecimal = number(1)

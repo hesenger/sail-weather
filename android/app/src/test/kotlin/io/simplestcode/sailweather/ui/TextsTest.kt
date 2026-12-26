@@ -45,6 +45,13 @@ class TextsTest {
         assertEquals("hoje, 14:20", texts("pt-BR", "BR", true).dateTime(now, now))
     }
 
+    @Test fun privacyPolicyOpensInTheLanguageOnScreen() {
+        assertEquals("https://simplestcode.io/sail-weather/privacy/", texts("en", "US", false).privacyPolicy)
+        assertEquals("https://simplestcode.io/pt/sail-weather/privacy/", texts("pt-BR", "BR", true).privacyPolicy)
+        assertEquals("https://simplestcode.io/es/sail-weather/privacy/", texts("es", "ES", true).privacyPolicy)
+        assertEquals("https://simplestcode.io/sail-weather/privacy/", texts("fr", "FR", true).privacyPolicy)
+    }
+
     @Test fun ages() {
         val texts = texts("en", "US", false)
         val expected = mapOf(30L to "now", 60L to "1 min", 3 * 3600L to "3 h", 47 * 3600L to "47 h", 49 * 3600L to "2 d")

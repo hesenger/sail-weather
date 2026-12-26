@@ -206,7 +206,7 @@ private fun Controls(
                 if (palette.isDark) R.drawable.ic_sun_fill else R.drawable.ic_moon_fill,
                 texts[if (palette.isDark) R.string.appearance_to_light else R.string.appearance_to_dark], "toggle-appearance",
             ) { settings.appearance = if (palette.isDark) Appearance.LIGHT else Appearance.DARK }
-            MapButton(R.drawable.ic_gear_six_fill, texts[R.string.settings_open], "open-details", onClick = showDetails)
+            MapButton(R.drawable.ic_gear_fill, texts[R.string.settings_open], "open-details", onClick = showDetails)
             Spacer(Modifier.weight(1f))
             MapButton(R.drawable.ic_crosshair_simple_bold, texts[R.string.map_recenter], "recenter", onClick = returnToBoat)
         }
