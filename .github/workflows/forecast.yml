@@ -1,9 +1,6 @@
 name: forecast
-on:
-  schedule:
-    # Twice an hour, as GitHub may skip some. A run already published ends in seconds.
-    - cron: "11,41 * * * *"
-  workflow_dispatch:
+# Started twice an hour by the Worker in worker/. A run already published ends in seconds.
+on: workflow_dispatch
 permissions:
   contents: read
 concurrency:

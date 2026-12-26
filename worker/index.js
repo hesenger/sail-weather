@@ -1,6 +1,6 @@
 // Upload gate for the public forecast bucket. It can only write forecast files
 // to this one bucket, so the capture job needs no Cloudflare account key.
-// It is also the clock of the capture: GitHub's own schedule did not fire.
+// It is also the clock of the capture: GitHub's own schedule never fired.
 const CAPTURE = "https://api.github.com/repos/hesenger/sail-weather/actions/workflows/forecast.yml/dispatches";
 const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/index\.json)$/;
 const MAX_BYTES = 2_000_000;
