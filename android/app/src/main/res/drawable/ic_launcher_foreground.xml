@@ -1,0 +1,8 @@
+<!-- The art of the iOS icon: 1024 points of it fill the 72 dp that a launcher shows.  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="1536" android:viewportHeight="1536">
+    <group android:translateX="256" android:translateY="256">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M577,166Q249.7,411.7 137,752L445,694Z" />
+        <path android:fillColor="#FFFFC800" android:fillAlpha="1" android:pathData="M622,177Q793.2,552 735,902L490,706Z" />
+    </group>
+</vector>
