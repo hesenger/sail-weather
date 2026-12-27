@@ -134,7 +134,7 @@ func measureRain(ctx context.Context, out, to string) error {
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			b, err := fetchGauges(ctx, gaugeSource+s)
+			b, err := fetch(ctx, gaugeSource+s)
 			if err == nil {
 				lists[i], unknown[i], err = readGauges(b, places, now)
 			}
@@ -152,34 +152,42 @@ func measureRain(ctx context.Context, out, to string) error {
 	if err := errors.Join(errs...); err != nil {
 		log.Printf("rain: incomplete: %v", err)
 	}
-	missing, wet := 0, 0
+	missing := 0
 	for _, n := range unknown {
 		missing += n
 	}
+	if missing > 0 {
+		log.Printf("rain: %d gauges without a place", missing)
+	}
+	return publishRain(ctx, out, to, "rain", "CEMADEN/MCTI", all)
+}
+
+func publishRain(ctx context.Context, out, to, name, source string, all []reading) error {
+	wet := 0
 	for _, r := range all {
 		if r.rain > 0 {
 			wet++
 		}
 	}
-	b, err := json.Marshal(rainFile{"CEMADEN/MCTI", all})
+	b, err := json.Marshal(rainFile{source, all})
 	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		return err
 	}
-	file := filepath.Join(out, "rain.json")
+	file := filepath.Join(out, name+".json")
 	if err := os.WriteFile(file, b, 0o644); err != nil {
 		return err
 	}
-	log.Printf("rain: %d gauges, %d with rain, %d without a place, %d kB", len(all), wet, missing, len(b)/1000)
+	log.Printf("%s: %d places, %d with rain, %d kB", name, len(all), wet, len(b)/1000)
 	if to == "" {
 		return nil
 	}
-	return put(ctx, to+"/v1/rain.json", os.Getenv("UPLOAD_TOKEN"), file)
+	return put(ctx, to+"/v1/"+name+".json", os.Getenv("UPLOAD_TOKEN"), file)
 }
 
-func fetchGauges(ctx context.Context, url string) ([]byte, error) {
+func fetch(ctx context.Context, url string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)

@@ -20,30 +20,40 @@ type published struct {
 	Tiles []string  `json:"tiles"`
 }
 
-// alreadyPublished tells whether the public index has this run or a newer one.
-// Only a missing index counts as "no": other errors stop the job.
-func alreadyPublished(ctx context.Context, url string, run time.Time) (bool, error) {
+var errNoIndex = errors.New("there is no public index")
+
+func readIndex(ctx context.Context, url string) (p published, err error) {
+	if url == "" {
+		return p, errNoIndex
+	}
 	// The query string skips the shared cache.
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("%s?t=%d", url, time.Now().Unix()), nil)
 	if err != nil {
-		return false, err
+		return p, err
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return false, err
+		return p, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode == http.StatusNotFound {
-		return false, nil
+		return p, errNoIndex
 	}
 	if res.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("published index: status %d", res.StatusCode)
+		return p, fmt.Errorf("published index: status %d", res.StatusCode)
 	}
-	var p published
-	if err := json.NewDecoder(res.Body).Decode(&p); err != nil {
-		return false, err
+	err = json.NewDecoder(res.Body).Decode(&p)
+	return p, err
+}
+
+// alreadyPublished tells whether the public index has this run or a newer one.
+// Only a missing index counts as "no": other errors stop the job.
+func alreadyPublished(ctx context.Context, url string, run time.Time) (bool, error) {
+	p, err := readIndex(ctx, url)
+	if errors.Is(err, errNoIndex) {
+		return false, nil
 	}
-	return !p.Run.Before(run), nil
+	return err == nil && !p.Run.Before(run), err
 }
 
 // upload sends every tile, and the index only after all of them arrived.

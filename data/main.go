@@ -189,12 +189,25 @@ func main() {
 	out := flag.String("out", "out", "output folder")
 	parallel := flag.Int("parallel", 32, "simultaneous downloads")
 	to := flag.String("upload", "", "upload address; needs UPLOAD_TOKEN")
-	have := flag.String("published", "", "public index; nothing is done when it already has the latest run")
+	have := flag.String("published", "", "public index; it has the tiles for the radar, and the forecast is not made again when it already has the latest run")
 	flag.Parse()
-	// First and apart: it takes seconds, and a problem with the gauges never stops the forecast.
-	if err := measureRain(context.Background(), *out, *to); err != nil {
-		log.Printf("rain: %v", err)
-	}
+	// First and apart: it takes seconds, and a problem with the measured rain never stops the forecast.
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		if err := measureRain(context.Background(), *out, *to); err != nil {
+			log.Printf("rain in Brazil: %v", err)
+		}
+	})
+	wg.Go(func() {
+		p, err := readIndex(context.Background(), *have)
+		if err == nil {
+			err = measureRadar(context.Background(), p.Tiles, *out, *to)
+		}
+		if err != nil {
+			log.Printf("rain in the United States: %v", err)
+		}
+	})
+	wg.Wait()
 	if err := build(context.Background(), *hours, strings.Split(*only, ","), *out, *parallel, *to, *have); err != nil {
 		log.Fatal(err)
 	}

@@ -35,9 +35,22 @@ The data is by Open-Meteo.com and ECMWF, CC BY 4.0. If you use it, credit them.
 
 ## Measured rain
 
-`v1/rain.json` is replaced every 10 minutes and covers the coast of Brazil. Each item of `gauges` is
-`[latitude, longitude, millimetres in the last hour, Unix time of the last value sent]`. The values are
-raw, as the gauges send them. A gauge that stopped sending is not in the list. A zero is only true at the
-gauge: showers are often smaller than the distance between two of them.
+These files are replaced every 10 minutes:
 
-The data is from the monitoring network of CEMADEN/MCTI. If you use it, credit them.
+| File | Coast | Source |
+|---|---|---|
+| `v1/rain.json` | Brazil | rain gauges of CEMADEN/MCTI |
+| `v1/rain-us-west.json` | United States, Pacific (-126 to -106) | weather radars, NOAA MRMS |
+| `v1/rain-us-central.json` | United States, Gulf and west of the Great Lakes (-108 to -81) | weather radars, NOAA MRMS |
+| `v1/rain-us-east.json` | United States, Atlantic and east of the Great Lakes (-83 to -66) | weather radars, NOAA MRMS |
+
+Each item of `gauges` is `[latitude, longitude, millimetres in the last hour, Unix time of the value]`.
+
+- **Gauges:** the values are raw, as the gauges send them. A gauge that stopped sending is not in the list. A zero is
+  only true at the gauge: showers are often smaller than the distance between two of them.
+- **Radar:** each item is the average of a square of 0.05 degree, given by its center. Only squares with rain (0.2 mm
+  or more) and the ones up to 5 nautical miles from them are in the list, so the closest item within that distance is the
+  value of a place. No item means no rain, or no radar that sees the place.
+
+The data of Brazil is from the monitoring network of CEMADEN/MCTI: if you use it, credit them. The radar data is
+open data of NOAA, averaged here: credit them, and do not present it as the original.

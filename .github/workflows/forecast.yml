@@ -18,7 +18,7 @@ jobs:
         with:
           go-version: "1.25"
           cache-dependency-path: data/internal/om/*
-      - run: go test ./internal/grid
+      - run: go test . ./internal/grid
       - run: go build -o sail-weather-data .
       - run: ./sail-weather-data -upload "$UPLOAD_URL" -published https://sailweather-data.simplestcode.io/v1/index.json
         env:

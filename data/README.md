@@ -31,6 +31,10 @@ forecast. `gauges.csv` has the place of each gauge; `go run ./cmd/gauges` refres
 
 Source: monitoring network of CEMADEN/MCTI. They ask that every use names them.
 
+`radar.go` does the same for the United States, with the rain of the last hour that the weather radars of NOAA
+estimate (MRMS, open data, a new grid every 2 minutes). It needs the public index, which says which tiles
+have a coast, and publishes one file for the Pacific, one for the Gulf and one for the Atlantic.
+
 ## History
 
 After each run is published, `record.go` keeps what was forecast at a few places with an official

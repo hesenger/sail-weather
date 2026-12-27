@@ -16,6 +16,7 @@ The apps contain no code from `data/`: they only download the files it publishes
 |---|---|---|
 | Forecast: [ECMWF](https://www.ecmwf.int) through the open data of [Open-Meteo](https://open-meteo.com), cut into regions | Published files, `shared/fixtures` | [CC BY 4.0](ios/App/Resources/Licenses/License-Forecast-CC-BY.txt) |
 | Rain measured in Brazil: monitoring network of [CEMADEN/MCTI](https://www.gov.br/cemaden) | Published file `v1/rain.json`, `data/gauges.csv` | [Free to use with credit to the source](http://www2.cemaden.gov.br/pluviometros-automatico/) |
+| Rain in the United States, averaged from the radar data of [NOAA MRMS](https://registry.opendata.aws/noaa-mrms-pds/) | Published files `v1/rain-us-*.json` | [Open data, free to use; NOAA asks for credit](https://registry.opendata.aws/noaa-mrms-pds/) |
 | Map data: (c) [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, reduced to coast, large lakes and names | `shared/MapData/basemap.mbtiles`, `shared/basemap` | [ODbL 1.0](ios/App/Resources/Licenses/License-OpenStreetMap-ODbL.txt), also for the reduced file |
 | [Protomaps](https://github.com/protomaps/basemaps) tiles, source of the map | `shared/MapData/basemap.mbtiles` | [BSD-3-Clause](ios/App/Resources/Licenses/License-Protomaps.txt) |
 | [om-file-format](https://github.com/open-meteo/om-file-format) | `data/internal/om` | [GPL-2.0](data/LICENSE) |
