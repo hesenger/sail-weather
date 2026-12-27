@@ -1,8 +1,7 @@
 import json,urllib.request,time,pickle,math,os
 from datetime import datetime,timezone,timedelta
 from concurrent.futures import ThreadPoolExecutor
-while not os.path.exists("dense.pkl"): time.sleep(5)
-time.sleep(3);O,F,S,M=pickle.load(open("dense.pkl","rb"));UA={"User-Agent":"weather-check/1.0"}
+END=time.time()+600;O,F,S,M=pickle.load(open("dense.pkl","rb"));UA={"User-Agent":"weather-check/1.0"}
 def get(u):
   for i in range(4):
     try: return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=45).read().decode("utf8","replace")
@@ -30,6 +29,7 @@ def obs(b):
 with ThreadPoolExecutor(4) as x: Q={b[0]:(b,o) for b,o in zip(st,x.map(obs,st)) if len(o)>500}
 E=datetime(2026,12,26,tzinfo=timezone.utc);B=E-timedelta(days=42);R={}
 for k,(b,o) in Q.items():
+  if time.time()>END: break
   g="EU" if b[2]>-20 else "BR" if b[1]<10 else "US";V=("wind_speed_10m","wind_gusts_10m")
   try: r=json.loads(get(f"https://previous-runs-api.open-meteo.com/v1/forecast?latitude={b[1]}&longitude={b[2]}&models={','.join(M[g])}&hourly={','.join(v+'_previous_day1' for v in V)}&wind_speed_unit=kn&timeformat=unixtime&start_date={B:%Y-%m-%d}&end_date={E-timedelta(days=1):%Y-%m-%d}"))["hourly"]
   except Exception as e: print(k,str(e)[:60]);continue
