@@ -30,7 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -49,7 +53,6 @@ import io.simplestcode.sailweather.LocationSource
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.core.CompassPoint
 import io.simplestcode.sailweather.core.HourForecast
-import io.simplestcode.sailweather.core.MeasuredRain
 import io.simplestcode.sailweather.core.SyncFailure
 
 /** The weather at the boat or at the chosen point: now and hour by hour. */
@@ -232,7 +235,7 @@ private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
     val texts = LocalTexts.current
     @Composable
     fun amounts(modifier: Modifier) {
-        Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier)
+        Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier, LocalPalette.current.rain(hour.rain))
         Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
     }
     Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -242,15 +245,21 @@ private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int, modifier: Modifier) {
+private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int, modifier: Modifier, field: Palette.Field? = null) {
     val texts = LocalTexts.current
     Row(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         SailIcon(icon, size = 30.dp.scaled)
         Column {
             FitText(texts[title], Archivo.label, color = LocalPalette.current.label)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(value, Modifier.alignByBaseline(), style = Archivo.value, maxLines = 1)
-                FitText(texts[if (value == Texts.MISSING) R.string.value_missing else unit], Archivo.label, Modifier.alignByBaseline())
+            // Drawn around the number, so it stays in the same place with and without color.
+            val marked = if (field == null) Modifier else Modifier.drawBehind {
+                val margin = 5.dp.toPx()
+                drawRoundRect(field.fill, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height), CornerRadius(margin))
+            }
+            val color = field?.text ?: LocalPalette.current.text
+            Row(marked, Arrangement.spacedBy(4.dp)) {
+                Text(value, Modifier.alignByBaseline(), color = color, style = Archivo.value, maxLines = 1)
+                FitText(texts[if (value == Texts.MISSING) R.string.value_missing else unit], Archivo.label, Modifier.alignByBaseline(), color = color)
             }
         }
     }
@@ -303,7 +312,7 @@ private fun HourCell(hour: HourForecast, isNow: Boolean, row: Dp, windRow: Dp) {
         startsDay -> texts.weekday(hour.start)
         else -> texts.hour(hour.start)
     }
-    val isWet = (hour.rain ?: 0.0) >= MeasuredRain.THRESHOLD
+    val rain = palette.rain(hour.rain)
     Box(Modifier.clearAndSetSemantics { contentDescription = texts.spoken(title, hour) }) {
         if (startsDay && !isNow) Box(Modifier.offset(x = (-2).dp).width(1.dp).fillMaxHeight().background(palette.line))
         Column(Modifier.width(column), Arrangement.spacedBy(GAP), Alignment.CenterHorizontally) {
@@ -322,7 +331,9 @@ private fun HourCell(hour: HourForecast, isNow: Boolean, row: Dp, windRow: Dp) {
             wind(hour.windSpeed)
             wind(hour.windGust)
             Box(Modifier.height(row), Alignment.Center) { WindNeedle(hour.windDirection, 24.dp.scaled, palette.text) }
-            text(texts.decimal(hour.rain), if (isWet) 800 else 500, if (isWet) palette.rain else palette.label)
+            Box(if (rain == null) Modifier else Modifier.width(column).background(rain.fill), Alignment.Center) {
+                text(texts.decimal(hour.rain), if (rain == null) 500 else 800, rain?.text ?: palette.label)
+            }
             text(texts.decimal(hour.waveHeight), 600, palette.text)
             text(texts.whole(hour.wavePeriod), 600, palette.label)
         }

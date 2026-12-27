@@ -19,7 +19,7 @@ object MeasuredRain {
     const val KEPT_REACH = 60.0
     private val validity: Duration = Duration.ofMinutes(60)
 
-    /** From this amount on, an hour is shown as wet. */
+    /** Less than one tick of the gauge is not rain. */
     const val THRESHOLD = 0.2
 
     /** The gauges are in Brazil. */

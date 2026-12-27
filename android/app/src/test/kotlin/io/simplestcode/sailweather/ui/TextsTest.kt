@@ -66,4 +66,9 @@ class TextsTest {
         assertEquals(WindLevel.MODERATE, WindLevel.of(16.4))
         assertEquals(WindLevel.STRONG, WindLevel.of(16.5))
     }
+
+    @Test fun rainColorFollowsTheNumberOnScreen() {
+        val levels = listOf(null, 0.0, 0.14, 0.15, 2.44, 2.45, 9.94, 9.95).map(RainLevel::of)
+        assertEquals(listOf(null, null, null, RainLevel.LIGHT, RainLevel.LIGHT, RainLevel.MODERATE, RainLevel.MODERATE, RainLevel.HEAVY), levels)
+    }
 }

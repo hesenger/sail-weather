@@ -38,9 +38,10 @@ import java.util.Locale
 @Immutable
 data class Palette(
     val isDark: Boolean,
-    val panel: Color, val tile: Color, val text: Color, val label: Color, val line: Color, val action: Color, val rain: Color,
+    val panel: Color, val tile: Color, val text: Color, val label: Color, val line: Color, val action: Color,
     val warning: Color, val error: Color,
     private val windLight: Color, private val windModerate: Color, private val windStrong: Color,
+    private val rainLight: Color, private val rainModerate: Color, private val rainHeavy: Color,
 ) {
     data class Field(val fill: Color, val text: Color)
 
@@ -52,18 +53,28 @@ data class Palette(
         null -> Field(tile, text)
     }
 
+    /** Background and number color of the rain in an hour. Null when there is no rain to point out. */
+    fun rain(millimeters: Double?): Field? = when (RainLevel.of(millimeters)) {
+        RainLevel.LIGHT -> Field(rainLight, if (isDark) Color.White else Color.Black)
+        RainLevel.MODERATE -> Field(rainModerate, Color.Black)
+        RainLevel.HEAVY -> Field(rainHeavy, Color.White)
+        null -> null
+    }
+
     companion object {
         val Light = Palette(
             isDark = false,
             panel = Color(0xFFFFFFFF), tile = Color(0xFFEAEFF3), text = Color(0xFF000000), label = Color(0xFF33373A),
-            line = Color(0xFF7A8288), action = Color(0xFF0033A0), rain = Color(0xFF0033A0), warning = Color(0xFF7A3300), error = Color(0xFF960018),
+            line = Color(0xFF7A8288), action = Color(0xFF0033A0), warning = Color(0xFF7A3300), error = Color(0xFF960018),
             windLight = Color(0xFF0033A0), windModerate = Color(0xFFFFC800), windStrong = Color(0xFFC8102E),
+            rainLight = Color(0xFFA6E9F2), rainModerate = Color(0xFF1FB4D2), rainHeavy = Color(0xFF6A1FA0),
         )
         val Dark = Palette(
             isDark = true,
             panel = Color(0xFF000000), tile = Color(0xFF1B2025), text = Color(0xFFECEAE2), label = Color(0xFFB9BDB8),
-            line = Color(0xFF4A5157), action = Color(0xFF82BBFF), rain = Color(0xFF82BBFF), warning = Color(0xFFFFB459), error = Color(0xFFFF8A80),
+            line = Color(0xFF4A5157), action = Color(0xFF82BBFF), warning = Color(0xFFFFB459), error = Color(0xFFFF8A80),
             windLight = Color(0xFF1B46B0), windModerate = Color(0xFFD1A000), windStrong = Color(0xFFB3142B),
+            rainLight = Color(0xFF17606E), rainModerate = Color(0xFF2BA8C0), rainHeavy = Color(0xFF7E3DB8),
         )
     }
 }
@@ -76,6 +87,19 @@ enum class WindLevel {
         fun of(knots: Double?): WindLevel? {
             val rounded = Math.round(knots ?: return null)
             return if (rounded < 11) LIGHT else if (rounded < 17) MODERATE else STRONG
+        }
+    }
+}
+
+/** Millimetres in an hour, with the usual limits of the weather services. */
+enum class RainLevel {
+    LIGHT, MODERATE, HEAVY;
+
+    companion object {
+        /** Uses the rounded value, so the color always matches the number on screen. */
+        fun of(millimeters: Double?): RainLevel? {
+            val tenths = Math.round((millimeters ?: return null) * 10)
+            return if (tenths < 2) null else if (tenths < 25) LIGHT else if (tenths < 100) MODERATE else HEAVY
         }
     }
 }
