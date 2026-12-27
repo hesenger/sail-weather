@@ -11,3 +11,8 @@ crons = ["11,41 * * * *"]
 [[r2_buckets]]
 binding = "DATA"
 bucket_name = "sail-weather"
+
+# Private: what was forecast at a few places, to be compared with the measurements.
+[[r2_buckets]]
+binding = "HISTORY"
+bucket_name = "sail-weather-history"

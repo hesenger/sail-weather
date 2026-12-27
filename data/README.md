@@ -22,3 +22,10 @@ The format of the files is in [shared/forecast-format.md](../shared/forecast-for
 
 Weather data by Open-Meteo.com and ECMWF, CC BY 4.0. Code under GPL-2.0, as
 `internal/om` includes the C sources of om-file-format.
+
+## History
+
+After each run is published, `record.go` keeps what was forecast at a few places with an official
+weather station (Angra dos Reis, Paraty and Marambaia, in Brazil): the values sent to the apps and the
+wind of the other models. It goes to a private bucket, as `<run>.json`, and the apps never read it. It
+will show how often the forecast is right.

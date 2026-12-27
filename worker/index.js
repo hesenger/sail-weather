@@ -1,8 +1,9 @@
-// Upload gate for the public forecast bucket. It can only write forecast files
-// to this one bucket, so the capture job needs no Cloudflare account key.
+// Upload gate for the forecast files. It can only write forecasts to the public
+// bucket and their history to a private one, so the capture job needs no Cloudflare account key.
 // It is also the clock of the capture: GitHub's own schedule never fired.
 const CAPTURE = "https://api.github.com/repos/hesenger/sail-weather/actions/workflows/forecast.yml/dispatches";
 const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/index\.json)$/;
+const HISTORY = /^\/history\/(\d{8}T\d{4}Z\.json)$/;
 const MAX_BYTES = 2_000_000;
 
 async function sameSecret(a, b) {
@@ -17,10 +18,16 @@ export default {
     if (!env.UPLOAD_TOKEN || !(await sameSecret(given, `Bearer ${env.UPLOAD_TOKEN}`))) {
       return new Response("unauthorized\n", { status: 401 });
     }
-    const match = PATH.exec(new URL(request.url).pathname);
-    if (request.method !== "PUT" || !match) return new Response("not found\n", { status: 404 });
+    const { pathname } = new URL(request.url);
+    const match = PATH.exec(pathname);
+    const history = HISTORY.exec(pathname);
+    if (request.method !== "PUT" || !(match || history)) return new Response("not found\n", { status: 404 });
     const size = Number(request.headers.get("Content-Length"));
     if (!(size > 0 && size <= MAX_BYTES)) return new Response("bad size\n", { status: 413 });
+    if (history) {
+      await env.HISTORY.put(history[1], request.body, { httpMetadata: { contentType: "application/json" } });
+      return new Response("ok\n");
+    }
     const index = match[1] === "v1/index.json";
     await env.DATA.put(match[1], request.body, {
       httpMetadata: {

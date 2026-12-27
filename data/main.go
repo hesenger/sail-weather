@@ -380,5 +380,9 @@ func build(ctx context.Context, hours int, names []string, out string, parallel 
 		}
 		log.Printf("published, %s in all", time.Since(start).Round(time.Second/10))
 	}
+	// Last, so a problem here never delays the forecast of the apps.
+	if err := record(ctx, c, run, points, data, out, to); err != nil {
+		return fmt.Errorf("the forecast is ready, but the history is not complete: %w", err)
+	}
 	return nil
 }

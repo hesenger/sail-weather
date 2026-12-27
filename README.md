@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 1. **Capture.** ECMWF runs its models four times a day. Twice an hour, the Worker starts a Go program on GitHub Actions, which looks for a new run. It reads only the parts it needs of the global files and cuts the coasts of Brazil, the United States and Europe into regions of 2 by 2 degrees: 417 files, 36 MB per run, in under a minute.
-2. **Publish.** The same tiny Worker, the only one that can write, stores the files in R2. `index.json` is written last, so a run is visible only when it is complete. Old runs are deleted after 4 days.
+2. **Publish.** The same tiny Worker, the only one that can write, stores the files in R2. `index.json` is written last, so a run is visible only when it is complete. Old runs are deleted after 4 days. What was forecast at three places is kept in a private bucket, to be compared with the measurements.
 3. **Read.** The app checks `index.json`, downloads the 4 regions around the boat (about 350 KB per run) and replaces the saved forecast in one transaction.
 4. **Show.** The screen reads only from the device: forecast in SQLite, map inside the app. It opens at once, with or without internet, and always shows how old the forecast is.
 
