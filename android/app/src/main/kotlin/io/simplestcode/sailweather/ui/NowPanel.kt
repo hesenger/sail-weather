@@ -39,9 +39,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.simplestcode.sailweather.AppModel
@@ -237,8 +241,8 @@ private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
         Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
     }
     Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        if (isLargeText) Column(Modifier.weight(1f)) { amounts(Modifier.fillMaxWidth()) } else amounts(Modifier.weight(1f).fillMaxHeight())
-        Box(Modifier.padding(horizontal = 12.dp)) { badge() }
+        amounts(Modifier.weight(1f).fillMaxHeight())
+        Box((if (isLargeText) Modifier.weight(1f) else Modifier).padding(horizontal = 12.dp)) { badge() }
     }
 }
 
@@ -251,13 +255,17 @@ private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String,
         modifier.background(field?.fill ?: Color.Transparent).semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 10.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        SailIcon(icon, size = 30.dp.scaled, tint = color)
+        // The name says the same as the icon, so large text takes its room.
+        if (!isLargeText) SailIcon(icon, size = 30.dp.scaled, tint = color)
         Column {
             FitText(texts[title], Archivo.label, color = field?.text ?: palette.label)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(value, Modifier.alignByBaseline(), color = color, style = Archivo.value, maxLines = 1)
-                FitText(texts[if (value == Texts.MISSING) R.string.value_missing else unit], Archivo.label, Modifier.alignByBaseline(), color = color)
+            val amount = buildAnnotatedString {
+                append(value)
+                withStyle(SpanStyle(fontSize = 0.68.em, fontWeight = Archivo.label.fontWeight)) {
+                    append("\u00A0" + texts[if (value == Texts.MISSING) R.string.value_missing else unit])
+                }
             }
+            FitText(amount, Archivo.value, color = color)
         }
     }
 }

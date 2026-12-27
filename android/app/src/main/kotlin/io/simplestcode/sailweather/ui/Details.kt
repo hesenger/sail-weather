@@ -112,7 +112,7 @@ fun SyncBadge(model: AppModel, onClick: () -> Unit) {
             Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
             SailIcon(icon, size = 20.dp.scaled, tint = color)
-            Text(date?.let { texts.age(it, model.now) } ?: Texts.MISSING, style = Archivo.label, color = color, maxLines = 1)
+            FitText(date?.let { texts.age(it, model.now) } ?: Texts.MISSING, Archivo.label, color = color)
         }
         val (icon, color) = when (status) {
             SyncStatus.SYNCING -> R.drawable.ic_arrows_clockwise_bold to palette.action
