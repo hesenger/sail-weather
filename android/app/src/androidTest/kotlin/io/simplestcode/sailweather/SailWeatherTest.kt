@@ -204,7 +204,8 @@ class SailWeatherTest {
         launch("ok", position = "denied")
         waitFor("no-position")
         waitForText("Libere o GPS")
-        compose.onNodeWithTag("open-settings").performScrollTo().assertHasClickAction()
+        swipe("panel", up = true) // The small panel may hide the button.
+        compose.onNodeWithTag("open-settings").assertIsDisplayed().assertHasClickAction()
         waitForText("Toque e segure no mapa para ver a previsão de outro lugar.")
         SystemClock.sleep(3000)
         assertTrue(!exists("wind-now"))

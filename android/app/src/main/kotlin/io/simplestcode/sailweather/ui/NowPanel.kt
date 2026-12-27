@@ -62,7 +62,10 @@ fun NowPanel(model: AppModel, showDetails: () -> Unit, allowPosition: () -> Unit
                 WindFields(hour)
                 Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("outlook"), Arrangement.spacedBy(2.dp)) {
-                        for (sentence in LocalTexts.current.sentences(model.outlook)) FitText(sentence, Archivo.label, minimumScale = 0.7f)
+                        for (sentence in LocalTexts.current.sentences(model.outlook)) {
+                            // Very large text takes more lines instead of being cut.
+                            if (isLargeText) Text(sentence, style = Archivo.label) else FitText(sentence, Archivo.label, minimumScale = 0.7f)
+                        }
                     }
                     SyncBadge(model, showDetails)
                 }
@@ -202,7 +205,7 @@ private fun RowScope.WindField(@StringRes title: Int, knots: Double?, direction:
                 if (isWind) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
                 Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
             ) {
-                WindNeedle(direction, 38.dp.scaled, color.text)
+                WindNeedle(direction, min(38.dp.scaled, 50.dp), color.text)
                 val name = direction?.let { texts.name(CompassPoint.of(it)) } ?: texts[R.string.value_missing]
                 Text(
                     direction?.let { texts.shortName(CompassPoint.of(it)) } ?: Texts.MISSING,
@@ -219,7 +222,7 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
     BoxWithConstraints(modifier, Alignment.CenterStart) {
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
-        val full = Archivo.style(with(density) { min(108.dp.scaled, 120.dp).toSp() }, 800, 72)
+        val full = Archivo.style(with(density) { min(102.dp.scaled, 113.dp).toSp() }, 800, 72)
         val room = constraints.maxWidth
         val scale = remember(text, full, room) {
             val width = measurer.measure(text, full, maxLines = 1, softWrap = false).size.width
@@ -235,16 +238,20 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
 @Composable
 private fun RainAndWaves(hour: HourForecast) {
     val texts = LocalTexts.current
-    Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
-        Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters)
-        Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters)
+    @Composable
+    fun amounts(modifier: Modifier) {
+        Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier)
+        Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
     }
+    val around = Modifier.padding(horizontal = 16.dp)
+    if (isLargeText) Column(around, Arrangement.spacedBy(10.dp)) { amounts(Modifier) }
+    else Row(around, Arrangement.spacedBy(16.dp)) { amounts(Modifier.weight(1f)) }
 }
 
 @Composable
-private fun RowScope.Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int) {
+private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int, modifier: Modifier) {
     val texts = LocalTexts.current
-    Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Row(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         SailIcon(icon, size = 30.dp.scaled)
         Column {
             FitText(texts[title], Archivo.label, color = LocalPalette.current.label)

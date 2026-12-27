@@ -263,8 +263,10 @@ struct VerticalDrag: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            // On a busy device the first movement may come without a speed.
             let velocity = pan.velocity(in: nil)
-            return abs(velocity.y) > abs(velocity.x) && canBegin(velocity.y > 0, converter.localLocation.y)
+            let moved = velocity == .zero ? pan.translation(in: nil) : velocity
+            return abs(moved.y) > abs(moved.x) && canBegin(moved.y > 0, converter.localLocation.y)
         }
 
         func gestureRecognizer(_: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
