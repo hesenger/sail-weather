@@ -4,6 +4,7 @@ import SwiftUI
 /// The weather at the boat or at the chosen point: now, in one sentence, and hour by hour.
 struct NowPanel: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let showDetails: () -> Void
 
     var body: some View {
@@ -12,7 +13,8 @@ struct NowPanel: View {
                 WindFields(hour: hour)
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(model.outlook.sentences, id: \.self) { Text($0).lineLimit(1).minimumScaleFactor(0.7) }
+                        // Very large text takes more lines instead of being cut.
+                        ForEach(model.outlook.sentences, id: \.self) { Text($0).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7) }
                     }
                     .sentence()
                     .accessibilityElement(children: .combine)
@@ -167,7 +169,7 @@ struct EmptyForecast: View {
 /// Wind and gust now, readable from afar. Each field has the color of its own strength.
 struct WindFields: View {
     let hour: HourForecast
-    @ScaledMetric(relativeTo: .largeTitle) private var numberHeight = 104
+    @ScaledMetric(relativeTo: .largeTitle) private var numberHeight = 82
 
     var body: some View {
         HStack(spacing: 3) {
@@ -184,7 +186,7 @@ struct WindFields: View {
             HStack(alignment: .center, spacing: 4) {
                 // The height is fixed, so a number that shrinks to fit the width never moves the rest.
                 Color.clear
-                    .frame(height: min(numberHeight, 115))
+                    .frame(height: min(numberHeight, 92))
                     .overlay(alignment: .leading) {
                         Text(verbatim: Format.knots(knots))
                             .heroNumber()
@@ -216,9 +218,11 @@ struct WindFields: View {
 
 struct RainAndWaves: View {
     let hour: HourForecast
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        layout {
             item("cloud-rain-fill", "now.rain", Format.decimal(hour.rain), "unit.millimeters")
             item("waves-bold", "now.waves", Format.decimal(hour.waveHeight), "unit.meters")
         }

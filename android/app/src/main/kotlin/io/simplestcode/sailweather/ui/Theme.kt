@@ -120,6 +120,9 @@ val Dp.scaled: Dp @Composable get() = this * textScale
 
 val textScale: Float @Composable get() = with(LocalDensity.current) { 17.sp.toDp() / 17.dp }
 
+/** Text so large that words side by side would be cut. */
+val isLargeText: Boolean @Composable get() = textScale > 1.5f
+
 @Composable
 fun SailTheme(settings: Settings, isDark: Boolean, content: @Composable () -> Unit) {
     val palette = if (isDark) Palette.Dark else Palette.Light

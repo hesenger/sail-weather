@@ -22,7 +22,7 @@ struct Archivo: ViewModifier {
 
 extension View {
     /// Wind and gust now. Capped: it is already readable from afar.
-    func heroNumber() -> some View { modifier(Archivo(size: 136, weight: 800, width: 72, maximum: 150, relativeTo: .largeTitle)) }
+    func heroNumber() -> some View { modifier(Archivo(size: 102, weight: 800, width: 72, maximum: 113, relativeTo: .largeTitle)) }
     func cellNumber() -> some View { modifier(Archivo(size: 32, weight: 800, width: 78, relativeTo: .title)) }
     func label() -> some View { modifier(Archivo(size: 17)) }
     func sentence() -> some View { modifier(Archivo(size: 17)) }
