@@ -1,0 +1,3 @@
+• Busca una ciudad, bahía o estrecho por su nombre, incluso sin internet: toca la lupa en el mapa
+• Arrastra cualquier parte del panel para abrirlo o cerrarlo
+• Mejor con letras grandes

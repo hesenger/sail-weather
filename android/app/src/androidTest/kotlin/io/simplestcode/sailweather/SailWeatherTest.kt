@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.util.Log
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -298,6 +300,52 @@ class SailWeatherTest {
         compose.waitForIdle()
         compose.onNodeWithTag("chosen-place").assertIsDisplayed()
         compose.onNodeWithTag("leave-chosen").assertIsDisplayed()
+    }
+
+    private fun type(text: String) = compose.onNodeWithTag("search-text").performTextReplacement(text)
+
+    private fun results() = compose.onAllNodesWithTag("search-result").fetchSemanticsNodes()
+        .map { node -> node.config[SemanticsProperties.Text].joinToString("|") { it.text } }
+
+    /** Found by any part of the name, and still named after opening the app again. */
+    @Test fun searchFindsAPlaceByName() {
+        launch("ok")
+        waitFor("wind-now")
+        tap("open-search")
+        waitFor("search-text")
+        val started = SystemClock.elapsedRealtime()
+        type("arat")
+        compose.waitUntil("Paraty is found", 5000) { results().any { it.startsWith("Paraty|") } }
+        Log.i("SailWeather", "MEASURE search on screen: ${SystemClock.elapsedRealtime() - started} ms")
+        assertTrue(results().all { it.endsWith("MN de você") })
+        // The keyboard covers part of the screen, but never the text being typed.
+        compose.onNodeWithTag("search-text").assertIsDisplayed()
+        compose.onNodeWithText("Paraty").performClick()
+        waitForNo("search-text")
+        waitForLabel("chosen-place", "Paraty")
+        waitFor("wind-now")
+
+        launch("offline")
+        waitForLabel("chosen-place", "Paraty", seconds = 5)
+        // A point touched on the map has no name.
+        holdMap(0.3f, 0.2f)
+        waitForLabel("chosen-place", "Ponto no mapa", seconds = 5)
+        tap("recenter")
+        waitForNo("chosen-place", seconds = 3)
+    }
+
+    @Test fun searchWithoutResultsAndWithoutGps() {
+        launch("ok", position = "denied")
+        waitFor("no-position")
+        tap("open-search")
+        waitFor("search-text")
+        type("xqz")
+        waitFor("search-none", seconds = 5)
+        type("venice")
+        compose.waitUntil("Venice is found", 5000) { results().any { "Venezia" in it } }
+        tap("close-search")
+        waitForNo("search-text")
+        assertTrue(exists("no-position"))
     }
 
     /** A distant place has its own saved forecast, and the one of the boat stays saved. */

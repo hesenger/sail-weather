@@ -26,6 +26,9 @@ tile-join -f -pk -q -Z 6 -z 6 -o "$work/water6.mbtiles" -l water -y kind "$work/
 tippecanoe-decode "$work/water6.mbtiles" | python3 "$root/basemap/large_lakes.py" \
   | tippecanoe -f -q -P -Z 0 -z 8 -l lakes -o "$work/lakes.mbtiles"
 tile-join -f -pk -q -o "$out/basemap.mbtiles" "$work/base.mbtiles" "$work/world.mbtiles" "$work/lakes.mbtiles"
+# The names on the map, to be searched.
+curl -sf -o "$work/index.json" https://sailweather-data.simplestcode.io/v1/index.json
+python3 "$root/basemap/places.py" "$out/basemap.mbtiles" "$work/index.json"
 
 for font in "Noto Sans Regular" "Noto Sans Medium"; do
   mkdir -p "$out/fonts/$font"

@@ -15,6 +15,8 @@ final class AppModel {
     /// Hours at the place on screen, from the current one. Prepared here so that drawing never computes.
     private(set) var hours: [HourForecast] = []
     private(set) var outlook = Outlook(hours: [])
+    /// The place found by name, while it is the chosen point.
+    private(set) var chosenPlace: Place?
 
     var syncIntervalMinutes: Int {
         didSet {
@@ -28,6 +30,7 @@ final class AppModel {
     /// Saved apart, so looking at another place never drops the forecast of the boat.
     private let boat: SavedPlace
     private let chosen: SavedPlace
+    private let places: PlaceFinder?
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var nextSync: Task<Void, Never>?
     @ObservationIgnored private var ticker: Task<Void, Never>?
@@ -38,6 +41,8 @@ final class AppModel {
         let started = ContinuousClock.now
         boat = SavedPlace(database: Self.openDatabase(options, name: options.databaseName), provider: options.provider)
         chosen = SavedPlace(database: Self.openDatabase(options, name: "chosen-" + options.databaseName), provider: options.provider)
+        places = Bundle.main.url(forResource: "MapData", withExtension: nil)
+            .flatMap { try? PlaceFinder(path: $0.appending(path: "basemap.mbtiles").path) }
         location = LocationSource(fake: options.fakePosition, isDenied: options.deniesPosition)
         forcedOffline = options.isOffline
         isOnline = !options.isOffline
@@ -46,6 +51,7 @@ final class AppModel {
         position = boat.database.lastPositionNow()
         boat.coordinate = position?.coordinate
         chosen.coordinate = chosen.database.lastPositionNow()?.coordinate
+        chosenPlace = chosen.coordinate.flatMap { try? places?.place(at: $0) }
 
         // Both calls deliver the saved data before returning.
         for place in [boat, chosen] { place.observe { [weak self] in self?.savedDataChanged() } }
@@ -99,8 +105,15 @@ final class AppModel {
         return !forecast.grid.contains(place)
     }
 
-    func choose(_ point: Coordinate) {
+    func findPlaces(_ text: String) async -> [Place] {
+        (try? await places?.search(text, near: position?.coordinate)) ?? []
+    }
+
+    func choose(_ place: Place) { choose(place.coordinate, place) }
+
+    func choose(_ point: Coordinate, _ place: Place? = nil) {
         chosen.coordinate = point
+        chosenPlace = place
         refreshDerived()
         Task { try? await chosen.database.savePosition(StoredPosition(coordinate: point, recordedAt: Date())) }
         // Starts before the next frame, so the result of a previous point is never shown for this one.
@@ -110,6 +123,7 @@ final class AppModel {
     func returnToBoat() {
         guard chosenPoint != nil else { return }
         chosen.coordinate = nil
+        chosenPlace = nil
         refreshDerived()
         Task { try? await chosen.database.clearPosition() }
     }

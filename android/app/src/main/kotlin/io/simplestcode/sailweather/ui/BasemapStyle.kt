@@ -5,6 +5,8 @@ import android.net.Uri
 import android.util.AtomicFile
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -19,7 +21,12 @@ object BasemapStyle {
     fun sea(isDark: Boolean) = if (isDark) "#06121b" else "#a8d3ee"
 
     /** MapLibre opens the map as a SQLite file, which cannot be inside the package, so each version of the app copies it once. */
-    suspend fun install(context: Context): File = withContext(Dispatchers.IO) {
+    suspend fun install(context: Context): File = copying.withLock { withContext(Dispatchers.IO) { copy(context) } }
+
+    /** The map and the search ask for the file at the same time. */
+    private val copying = Mutex()
+
+    private fun copy(context: Context): File {
         val folder = File(context.noBackupFilesDir, "map").apply { mkdirs() }
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
         val map = File(folder, "basemap-$version.mbtiles")
@@ -36,7 +43,7 @@ object BasemapStyle {
                 throw error
             }
         }
-        map
+        return map
     }
 
     fun json(map: File, isDark: Boolean, language: String): String {

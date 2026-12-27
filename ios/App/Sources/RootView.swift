@@ -21,6 +21,7 @@ struct RootView: View {
     @State private var isPanelOpen = true
     @State private var sheetPosition = SheetPosition.middle
     @State private var showsSyncDetails = false
+    @State private var showsSearch = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -69,6 +70,7 @@ struct RootView: View {
         .foregroundStyle(Palette.text)
         .tint(Palette.action)
         .sheet(isPresented: $showsSyncDetails) { SyncDetailsView() }
+        .sheet(isPresented: $showsSearch) { SearchView(choose: choose) }
     }
 
     /// The smallest panel grows with the name of the chosen point, so the numbers stay visible.
@@ -78,6 +80,13 @@ struct RootView: View {
 
     @ViewBuilder private var chosenHeader: some View {
         if model.chosenPoint != nil { ChosenPlaceHeader(close: returnToBoat) }
+    }
+
+    private func choose(_ place: Place) {
+        model.choose(place)
+        // The map goes there, and is not behind the panel.
+        recenterCount += 1
+        if sheetPosition == .full { sheetPosition = .middle }
     }
 
     private func returnToBoat() {
@@ -129,6 +138,8 @@ struct RootView: View {
                 MapButton(image: Image(systemName: "gearshape.fill"), label: "settings.open") { showsSyncDetails = true }
                     .accessibilityIdentifier("open-details")
                 Spacer()
+                MapButton(image: Image(systemName: "magnifyingglass"), label: "search.open") { showsSearch = true }
+                    .accessibilityIdentifier("open-search")
                 MapButton(image: Image("crosshair-simple-bold"), label: "map.recenter") { returnToBoat() }
                     .accessibilityIdentifier("recenter")
             }

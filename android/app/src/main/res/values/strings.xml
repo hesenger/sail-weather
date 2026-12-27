@@ -105,6 +105,9 @@
     <string name="panel_handle">Forecast panel</string>
     <string name="panel_hide">Hide forecast</string>
     <string name="panel_show">Show forecast</string>
+    <string name="search_none">No place with this name. You can also touch and hold the map.</string>
+    <string name="search_open">Search for a place</string>
+    <string name="search_prompt">City, bay or strait</string>
     <string name="settings_open">Settings and details</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_status_failed">Failed</string>

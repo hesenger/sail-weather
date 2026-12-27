@@ -307,7 +307,7 @@ private fun Modifier.separated(): Modifier {
 }
 
 /** Latitude and longitude stay whole when the text needs two lines. */
-private val Coordinate.text get() = degreesAndMinutes.replace("  ", "\n").replace(' ', '\u00A0').replace("\n", "  ")
+internal val Coordinate.text get() = degreesAndMinutes.replace("  ", "\n").replace(' ', '\u00A0').replace("\n", "  ")
 
 @Composable
 private fun Line(title: Int, value: String, modifier: Modifier = Modifier) {
