@@ -90,30 +90,4 @@ class ForecastTest {
         assertNull(calm.windDirection)
         assertEquals(0.0, calm.windSpeed!!, 0.0)
     }
-
-    @Test fun outlookDescribesTheDay() = runBlocking {
-        val morning = date("2026-12-26T11:00:00Z") // 08:00 in São Paulo
-        val outlook = Outlook.of(makeForecast(morning).hours(ilhaGrande, morning))
-        val wind = outlook.wind as Outlook.Wind.Increases
-        assertTrue(wind.to > 14)
-        assertEquals(date("2026-12-26T17:00:00Z"), wind.at)
-        assertEquals(Outlook.Turn(CompassPoint.SOUTHEAST, date("2026-12-26T14:00:00Z")), outlook.turn)
-        assertEquals(Outlook.Rain.Starts(date("2026-12-26T19:00:00Z")), outlook.rain)
-    }
-
-    @Test fun outlookSaysNothingWithoutData() {
-        val outlook = Outlook.of(List(24) { HourForecast(now.plusSeconds(it * 3600L)) })
-        assertEquals(Outlook(), outlook)
-        assertNull(Outlook.of(emptyList()).rain)
-    }
-
-    @Test fun outlookTurnCrossingNorthIsNotATurn() {
-        val hours = listOf(350.0, 10.0, 15.0, 20.0).mapIndexed { i, direction ->
-            HourForecast(now.plusSeconds(i * 3600L), windSpeed = 12.0, windDirection = direction, rain = 1.0)
-        }
-        val outlook = Outlook.of(hours)
-        assertNull(outlook.turn)
-        assertEquals(Outlook.Wind.Steady, outlook.wind)
-        assertEquals(Outlook.Rain.Now(null), outlook.rain)
-    }
 }

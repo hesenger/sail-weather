@@ -49,10 +49,10 @@ import io.simplestcode.sailweather.LocationSource
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.core.CompassPoint
 import io.simplestcode.sailweather.core.HourForecast
-import io.simplestcode.sailweather.core.Outlook
+import io.simplestcode.sailweather.core.MeasuredRain
 import io.simplestcode.sailweather.core.SyncFailure
 
-/** The weather at the boat or at the chosen point: now, in short sentences, and hour by hour. */
+/** The weather at the boat or at the chosen point: now and hour by hour. */
 @Composable
 fun NowPanel(model: AppModel, showDetails: () -> Unit, allowPosition: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -60,17 +60,8 @@ fun NowPanel(model: AppModel, showDetails: () -> Unit, allowPosition: () -> Unit
         if (hour != null) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 WindFields(hour)
-                Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("outlook"), Arrangement.spacedBy(2.dp)) {
-                        for (sentence in LocalTexts.current.sentences(model.outlook)) {
-                            // Very large text takes more lines instead of being cut.
-                            if (isLargeText) Text(sentence, style = Archivo.label) else FitText(sentence, Archivo.label, minimumScale = 0.7f)
-                        }
-                    }
-                    SyncBadge(model, showDetails)
-                }
+                Summary(hour) { SyncBadge(model, showDetails) }
                 StaleWarning(model)
-                RainAndWaves(hour)
                 HourTable(model.hours)
             }
         } else if (model.place == null) {
@@ -235,17 +226,19 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
     }
 }
 
+/** Rain, waves and the state of the sync, side by side. */
 @Composable
-private fun RainAndWaves(hour: HourForecast) {
+private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
     val texts = LocalTexts.current
     @Composable
     fun amounts(modifier: Modifier) {
         Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier)
         Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
     }
-    val around = Modifier.padding(horizontal = 16.dp)
-    if (isLargeText) Column(around, Arrangement.spacedBy(10.dp)) { amounts(Modifier) }
-    else Row(around, Arrangement.spacedBy(16.dp)) { amounts(Modifier.weight(1f)) }
+    Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        if (isLargeText) Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) { amounts(Modifier) } else amounts(Modifier.weight(1f))
+        badge()
+    }
 }
 
 @Composable
@@ -310,7 +303,7 @@ private fun HourCell(hour: HourForecast, isNow: Boolean, row: Dp, windRow: Dp) {
         startsDay -> texts.weekday(hour.start)
         else -> texts.hour(hour.start)
     }
-    val isWet = (hour.rain ?: 0.0) >= Outlook.RAIN_THRESHOLD
+    val isWet = (hour.rain ?: 0.0) >= MeasuredRain.THRESHOLD
     Box(Modifier.clearAndSetSemantics { contentDescription = texts.spoken(title, hour) }) {
         if (startsDay && !isNow) Box(Modifier.offset(x = (-2).dp).width(1.dp).fillMaxHeight().background(palette.line))
         Column(Modifier.width(column), Arrangement.spacedBy(GAP), Alignment.CenterHorizontally) {

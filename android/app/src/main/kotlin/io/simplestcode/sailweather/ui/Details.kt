@@ -87,7 +87,7 @@ import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Two ages beside the summary: the last complete sync and the forecast run. Opens the details. */
+/** Two ages beside the rain and the waves: the last complete sync and the forecast run. Opens the details. */
 @Composable
 fun SyncBadge(model: AppModel, onClick: () -> Unit) {
     val palette = LocalPalette.current
@@ -236,6 +236,14 @@ private fun Details(model: AppModel, settings: Settings, showLicenses: () -> Uni
                 Line(R.string.details_run_time, time(forecast.run))
                 Line(R.string.details_run_age, texts.age(forecast.run, model.now))
                 Line(R.string.details_downloaded, time(forecast.downloadedAt))
+                val gauge = model.gauge
+                val place = model.place
+                Line(
+                    R.string.details_rain_now,
+                    if (gauge == null || place == null) texts[R.string.details_rain_forecast]
+                    else texts[R.string.details_rain_measured, texts.miles(gauge.coordinate.distanceTo(place)), time(gauge.measuredAt)],
+                    Modifier.testTag("rain-source"),
+                )
             }
         }
         Section(R.string.details_place) {

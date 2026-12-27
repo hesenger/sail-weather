@@ -10,9 +10,10 @@ import io.simplestcode.sailweather.core.AppDatabase
 import io.simplestcode.sailweather.core.AreaForecast
 import io.simplestcode.sailweather.core.Coordinate
 import io.simplestcode.sailweather.core.ForecastGrid
+import io.simplestcode.sailweather.core.Gauge
 import io.simplestcode.sailweather.core.HourForecast
+import io.simplestcode.sailweather.core.MeasuredRain
 import io.simplestcode.sailweather.core.NetworkPolicy
-import io.simplestcode.sailweather.core.Outlook
 import io.simplestcode.sailweather.core.Place
 import io.simplestcode.sailweather.core.PlaceFinder
 import io.simplestcode.sailweather.core.StoredPosition
@@ -55,7 +56,9 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     /** Hours at the place on screen, from the current one. Prepared here so that drawing never computes. */
     var hours by mutableStateOf(emptyList<HourForecast>())
         private set
-    var outlook by mutableStateOf(Outlook())
+
+    /** The gauge behind the rain of the current hour. Null when that is the forecast. */
+    var gauge by mutableStateOf<Gauge?>(null)
         private set
 
     /** The place found by name, while it is the chosen point. */
@@ -214,9 +217,8 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
         ticker = scope.launch {
             while (true) {
                 delay(20.seconds)
-                val previousHour = now.epochSecond / 3600
                 now = Instant.now()
-                if (now.epochSecond / 3600 != previousHour) refreshDerived()
+                refreshDerived()
             }
         }
     }
@@ -276,9 +278,10 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     private fun refreshDerived() {
         val place = place
         val hours = if (place == null) emptyList() else forecast?.hours(place, now).orEmpty()
-        if (hours == this.hours) return
-        this.hours = hours
-        outlook = Outlook.of(hours)
+        // What was measured takes the place of what was expected, only in the current hour.
+        val gauge = place?.let { MeasuredRain.near(shown.gauges, it, now) }.takeIf { hours.isNotEmpty() }
+        this.gauge = gauge
+        this.hours = if (gauge == null) hours else listOf(hours.first().copy(rain = gauge.rain)) + hours.drop(1)
     }
 
     // endregion

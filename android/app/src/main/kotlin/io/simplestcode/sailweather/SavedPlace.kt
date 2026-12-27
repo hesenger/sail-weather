@@ -7,6 +7,7 @@ import io.simplestcode.sailweather.core.AppDatabase
 import io.simplestcode.sailweather.core.AreaForecast
 import io.simplestcode.sailweather.core.Coordinate
 import io.simplestcode.sailweather.core.ForecastGrid
+import io.simplestcode.sailweather.core.Gauge
 import io.simplestcode.sailweather.core.NetworkPolicy
 import io.simplestcode.sailweather.core.SyncEngine
 import io.simplestcode.sailweather.core.SyncState
@@ -22,6 +23,8 @@ class SavedPlace(val database: AppDatabase, provider: WeatherProvider) {
         private set
     var syncState by mutableStateOf(SyncState())
         private set
+    var gauges by mutableStateOf(emptyList<Gauge>())
+        private set
     var isSyncing by mutableStateOf(false)
         private set
 
@@ -31,6 +34,7 @@ class SavedPlace(val database: AppDatabase, provider: WeatherProvider) {
     fun observe(scope: CoroutineScope, onChange: () -> Unit) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { database.forecast.collect { forecast = it; onChange() } }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { database.syncState.collect { syncState = it; onChange() } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { database.gauges.collect { gauges = it; onChange() } }
     }
 
     suspend fun sync(policy: NetworkPolicy) {

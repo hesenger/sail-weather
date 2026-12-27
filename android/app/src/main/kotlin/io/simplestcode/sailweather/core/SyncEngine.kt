@@ -39,6 +39,7 @@ class SyncEngine(
     private suspend fun perform(center: Coordinate, policy: NetworkPolicy): SyncOutcome {
         return try {
             val downloaded = update(center, policy)
+            updateGauges(center, policy)
             database.recordSync(now(), null)
             if (downloaded) SyncOutcome.Downloaded else SyncOutcome.AlreadyUpToDate
         } catch (error: CancellationException) {
@@ -68,6 +69,15 @@ class SyncEngine(
         }
         database.replaceForecast(AreaForecast.build(grid, run, tiles, now()))
         return true
+    }
+
+    /** An extra: without it the forecast is still complete, and the saved values stop being used by their age. */
+    private suspend fun updateGauges(center: Coordinate, policy: NetworkPolicy) {
+        if (!MeasuredRain.covers(center)) return
+        try {
+            database.replaceGauges(provider.gauges(policy).filter { it.coordinate.distanceTo(center) <= MeasuredRain.KEPT_REACH })
+        } catch (_: SyncException) {
+        }
     }
 }
 

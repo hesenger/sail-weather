@@ -411,22 +411,6 @@ class SailWeatherTest {
         table.performScrollToIndex(65)
         val last = compose.onNode(hasScrollToIndexAction() and hasTestTag("hour-table")).fetchSemanticsNode()
         assertEquals(66, last.config[SemanticsProperties.CollectionInfo].columnCount)
-        assertTrue(label("outlook").isNotEmpty())
-    }
-
-    @Test fun sentencesAreOneLineEach() {
-        launch("ok")
-        waitFor("outlook")
-        val texts = compose.onNodeWithTag("outlook").fetchSemanticsNode().config[SemanticsProperties.Text]
-        assertTrue(texts.size in 2..3)
-        val lines = compose.onAllNodes(hasAnyAncestor(hasTestTag("outlook")), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
-            val layouts = mutableListOf<TextLayoutResult>()
-            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
-            assertTrue(!layouts.single().hasVisualOverflow)
-            layouts.single().lineCount
-        }
-        assertEquals(texts.map { 1 }, lines)
-        assertTrue(texts.last().text.contains("chuva", ignoreCase = true))
     }
 
     @Test fun everyLicenseOpens() {

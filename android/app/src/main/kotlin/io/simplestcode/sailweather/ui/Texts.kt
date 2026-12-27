@@ -5,7 +5,6 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.core.CompassPoint
-import io.simplestcode.sailweather.core.Outlook
 import io.simplestcode.sailweather.core.SyncFailure
 import io.simplestcode.sailweather.core.SyncStatus
 import java.text.NumberFormat
@@ -121,25 +120,6 @@ class Texts(private val resources: Resources, region: String, private val is24Ho
         SyncFailure.STORAGE -> R.string.failure_storage
         SyncFailure.OUTSIDE_COVERAGE -> R.string.failure_outside_coverage
     }]
-
-    /** One short line for each thing that matters. Everything is less than 24 h ahead, so the hour alone says when. */
-    fun sentences(outlook: Outlook): List<String> = listOfNotNull(
-        when (val wind = outlook.wind) {
-            is Outlook.Wind.Increases -> this[R.string.outlook_wind_increases, whole(wind.to), hour(wind.at)]
-            is Outlook.Wind.Decreases ->
-                if (wind.to < 1.5) this[R.string.outlook_wind_calms, hour(wind.at)]
-                else this[R.string.outlook_wind_decreases, whole(wind.to), hour(wind.at)]
-            Outlook.Wind.Steady -> this[R.string.outlook_wind_steady]
-            null -> null
-        },
-        outlook.turn?.let { this[R.string.outlook_wind_turns, name(it.to), hour(it.at)] },
-        when (val rain = outlook.rain) {
-            is Outlook.Rain.Now -> rain.until?.let { this[R.string.outlook_rain_until, hour(it)] } ?: this[R.string.outlook_rain_now]
-            is Outlook.Rain.Starts -> this[R.string.outlook_rain_starts, hour(rain.at)]
-            Outlook.Rain.None -> this[R.string.outlook_rain_none, outlook.rainHours]
-            null -> null
-        },
-    )
 
     companion object {
         const val MISSING = "–"

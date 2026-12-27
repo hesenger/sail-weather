@@ -31,6 +31,8 @@ class TileProvider(private val isDataSaverOn: () -> Boolean = { false }) : Weath
     override suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile =
         TileParser.tile(load(path(id, run), policy), id, run)
 
+    override suspend fun gauges(policy: NetworkPolicy): List<Gauge> = TileParser.gauges(load("rain.json", policy))
+
     private suspend fun load(path: String, policy: NetworkPolicy): ByteArray = withContext(Dispatchers.IO) {
         if (policy == NetworkPolicy.AUTOMATIC && isDataSaverOn()) throw SyncException(SyncFailure.LOW_DATA_MODE)
         try {
@@ -111,6 +113,19 @@ object TileParser {
     } catch (error: JSONException) {
         throw SyncException(SyncFailure.INVALID_DATA, error)
     } catch (error: DateTimeException) {
+        throw SyncException(SyncFailure.INVALID_DATA, error)
+    }
+
+    /** Each gauge is `[latitude, longitude, millimetres in the last hour, Unix time]`. */
+    fun gauges(file: ByteArray): List<Gauge> = try {
+        val list = JSONObject(file.decodeToString()).getJSONArray("gauges")
+        List(list.length()) { i ->
+            val gauge = list.getJSONArray(i)
+            val rain = gauge.getDouble(2)
+            valid(rain in 0.0..500.0)
+            Gauge(Coordinate(gauge.getDouble(0), gauge.getDouble(1)), rain, Instant.ofEpochSecond(gauge.getLong(3)))
+        }
+    } catch (error: JSONException) {
         throw SyncException(SyncFailure.INVALID_DATA, error)
     }
 

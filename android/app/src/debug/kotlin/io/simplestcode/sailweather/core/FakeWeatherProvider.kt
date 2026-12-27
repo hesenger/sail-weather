@@ -29,6 +29,14 @@ class FakeWeatherProvider(@Volatile var scenario: Scenario, now: () -> Instant =
         return PublishedRun(if (scenario == Scenario.STALE) run.minus(Duration.ofHours(24)) else run, 73, tiles.toSet())
     }
 
+    /** Empty unless a test asks for rain. */
+    @Volatile var measured = emptyList<Gauge>()
+
+    override suspend fun gauges(policy: NetworkPolicy): List<Gauge> {
+        if (scenario == Scenario.OFFLINE) throw SyncException(SyncFailure.OFFLINE)
+        return measured
+    }
+
     override suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile {
         if (scenario == Scenario.SLOW) delay(4.seconds)
         val download = downloadCount.incrementAndGet()

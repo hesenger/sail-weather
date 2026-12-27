@@ -1,7 +1,6 @@
 package io.simplestcode.sailweather.ui
 
 import android.content.res.Configuration
-import io.simplestcode.sailweather.core.Outlook
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -58,14 +57,6 @@ class TextsTest {
         for ((seconds, age) in expected) assertEquals(age, texts.age(now.minusSeconds(seconds), now))
         // A clock that was set back.
         assertEquals("now", texts.age(now.plusSeconds(600), now))
-    }
-
-    @Test fun sentencesInTheThreeLanguages() {
-        val outlook = Outlook(wind = Outlook.Wind.Increases(20.2, now), rain = Outlook.Rain.None, rainHours = 24)
-        assertEquals(listOf("Sobe para 20 nós às 14h", "Sem chuva por 24 h"), texts("pt-BR", "BR", true).sentences(outlook))
-        assertEquals(listOf("Sube a 20 nudos a las 14h", "Sin lluvia por 24 h"), texts("es", "ES", true).sentences(outlook))
-        assertEquals(listOf("Up to 20 kn at 14h", "No rain for 24 h"), texts("en", "GB", true).sentences(outlook))
-        assertEquals(emptyList<String>(), texts("en", "US", false).sentences(Outlook()))
     }
 
     @Test fun windColorsFollowTheNumberOnScreen() {

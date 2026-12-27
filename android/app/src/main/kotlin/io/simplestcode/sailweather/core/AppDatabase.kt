@@ -38,10 +38,12 @@ class AppDatabase(context: Context, name: String?) {
 
     private val savedForecast = MutableStateFlow(fetchForecast(helper.readableDatabase))
     private val savedSyncState = MutableStateFlow(fetchSyncState(helper.readableDatabase))
+    private val savedGauges = MutableStateFlow(fetchGauges(helper.readableDatabase))
 
     /** The saved forecast, and every later one after it is stored. */
     val forecast: StateFlow<AreaForecast?> = savedForecast.asStateFlow()
     val syncState: StateFlow<SyncState> = savedSyncState.asStateFlow()
+    val gauges: StateFlow<List<Gauge>> = savedGauges.asStateFlow()
 
     /** Read once at launch, before the first frame. */
     val lastPosition: StoredPosition? = fetchPosition(helper.readableDatabase)
@@ -107,6 +109,34 @@ class AppDatabase(context: Context, name: String?) {
         }
         return area.copy(wind = wind, waves = waves)
     }
+
+    // endregion
+    // region Measured rain
+
+    suspend fun replaceGauges(gauges: List<Gauge>) = write({ savedGauges.value = it }) { db ->
+        db.execSQL("DELETE FROM gauge")
+        db.compileStatement("INSERT INTO gauge VALUES (?, ?, ?, ?)").use { row ->
+            for (gauge in gauges) {
+                row.bindDouble(1, gauge.coordinate.latitude)
+                row.bindDouble(2, gauge.coordinate.longitude)
+                row.bindDouble(3, gauge.rain)
+                row.bindLong(4, gauge.measuredAt.epochSecond)
+                row.executeInsert()
+            }
+        }
+        fetchGauges(db)
+    }
+
+    suspend fun readGauges(): List<Gauge> = read(::fetchGauges)
+
+    private fun fetchGauges(db: SQLiteDatabase): List<Gauge> =
+        db.rawQuery("SELECT latitude, longitude, rain, measured_at FROM gauge ORDER BY rowid", null).use { row ->
+            buildList {
+                while (row.moveToNext()) {
+                    add(Gauge(Coordinate(row.getDouble(0), row.getDouble(1)), row.getDouble(2), Instant.ofEpochSecond(row.getLong(3))))
+                }
+            }
+        }
 
     // endregion
     // region Sync state
@@ -179,7 +209,7 @@ class AppDatabase(context: Context, name: String?) {
         }
     }
 
-    private class Helper(context: Context, name: String?) : SQLiteOpenHelper(context, name, null, 1) {
+    private class Helper(context: Context, name: String?) : SQLiteOpenHelper(context, name, null, 2) {
         init { setWriteAheadLoggingEnabled(name != null) }
 
         override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
@@ -231,9 +261,16 @@ class AppDatabase(context: Context, name: String?) {
                 )
                 """,
             ).forEach { db.execSQL(it.trimIndent()) }
+            createGauges(db)
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 2) createGauges(db)
+        }
+
+        private fun createGauges(db: SQLiteDatabase) = db.execSQL(
+            "CREATE TABLE gauge (latitude REAL NOT NULL, longitude REAL NOT NULL, rain REAL NOT NULL, measured_at INTEGER NOT NULL)",
+        )
     }
 }
 

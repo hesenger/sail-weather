@@ -49,7 +49,7 @@ class Settings(context: Context) {
             saved.edit { putBoolean(KNOWS_LONG_PRESS, value) }
         }
 
-    private val syncIntervalState = mutableStateOf(saved.getInt(SYNC_INTERVAL, 60).takeIf { it in INTERVAL_CHOICES } ?: 60)
+    private val syncIntervalState = mutableStateOf(saved.getInt(SYNC_INTERVAL, 30).takeIf { it in INTERVAL_CHOICES } ?: 30)
     var syncIntervalMinutes: Int
         get() = syncIntervalState.value
         set(value) {
