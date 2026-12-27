@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,16 +49,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -223,7 +231,10 @@ private fun MapButton(@DrawableRes icon: Int, label: String, tag: String, modifi
     ) { SailIcon(icon, size = 28.dp, tint = palette.action) }
 }
 
-/** Bottom panel dragged between three heights. The map behind stays usable. */
+/**
+ * Bottom panel dragged between three heights, from anywhere on it. The map behind stays usable.
+ * It only scrolls when open to the top and still too small for its content: large text or a small screen.
+ */
 @Composable
 private fun BottomPanel(
     position: SheetPosition, onPosition: (SheetPosition) -> Unit, total: Dp, extra: Dp, bottomInset: Dp, modifier: Modifier,
@@ -241,32 +252,64 @@ private fun BottomPanel(
     val highest = with(density) { total.toPx() } * 0.94f
     val inset = with(density) { bottomInset.toPx() }
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    val scroll = rememberScrollState()
+    LaunchedEffect(position) { if (position != SheetPosition.FULL) scroll.scrollTo(0) }
+    fun drag(delta: Float) { scope.launch { visible.snapTo((visible.value - delta).coerceIn(lowest, highest)) } }
+    suspend fun settle(velocity: Float) {
+        // Where the finger would have taken it.
+        val end = visible.value - velocity * 0.2f
+        val nearest = SheetPosition.entries.minBy { abs(pixels(it) - end) }
+        onPosition(nearest)
+        visible.animateTo(pixels(nearest), tween(250))
+    }
+    val full by rememberUpdatedState(pixels(SheetPosition.FULL))
+    val currentDrag by rememberUpdatedState(::drag)
+    val currentSettle by rememberUpdatedState<suspend (Float) -> Unit> { settle(it) }
+    // While the content scrolls: at its beginning, pulling down closes the panel.
+    val connection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y >= 0 || visible.value >= full) return Offset.Zero
+                currentDrag(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0) return Offset.Zero
+                currentDrag(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (visible.value >= full) return Velocity.Zero
+                currentSettle(available.y)
+                return available
+            }
+        }
+    }
     Column(
         // Read while placing, so a drag does not compose the panel again.
         modifier.fillMaxWidth().layout { measurable, constraints ->
             val height = (visible.value + inset).roundToInt()
             val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
             layout(placeable.width, height) { placeable.place(0, 0) }
-        }.shadow(12.dp, shape).clip(shape).background(palette.panel),
+        }.shadow(12.dp, shape).clip(shape).background(palette.panel)
+            .draggable(rememberDraggableState(::drag), Orientation.Vertical, onDragStopped = { settle(it) }),
     ) {
         Box(
             Modifier.fillMaxWidth().height(32.dp)
-                .draggable(
-                    rememberDraggableState { delta -> scope.launch { visible.snapTo((visible.value - delta).coerceIn(lowest, highest)) } },
-                    Orientation.Vertical,
-                    onDragStopped = { velocity ->
-                        // Where the finger would have taken it.
-                        val end = visible.value - velocity * 0.2f
-                        val nearest = SheetPosition.entries.minBy { abs(pixels(it) - end) }
-                        onPosition(nearest)
-                        visible.animateTo(pixels(nearest), tween(250))
-                    },
-                )
                 .clickable(role = Role.Button) { onPosition(if (position == SheetPosition.MIDDLE) SheetPosition.PEEK else SheetPosition.MIDDLE) }
-                .semantics { contentDescription = description }.testTag("panel-handle"),
+                .semantics {
+                    contentDescription = description
+                    if (position != SheetPosition.FULL) expand { onPosition(SheetPosition.entries[position.ordinal + 1]); true }
+                    if (position != SheetPosition.PEEK) collapse { onPosition(SheetPosition.entries[position.ordinal - 1]); true }
+                }.testTag("panel-handle"),
             Alignment.Center,
         ) { Box(Modifier.size(48.dp, 6.dp).background(palette.line, CircleShape)) }
         header()
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("panel").padding(bottom = bottomInset + 16.dp)) { content() }
+        Column(
+            Modifier.weight(1f).nestedScroll(connection).verticalScroll(scroll, enabled = position == SheetPosition.FULL)
+                .testTag("panel").padding(bottom = bottomInset + 16.dp),
+        ) { content() }
     }
 }

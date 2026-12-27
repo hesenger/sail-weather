@@ -196,7 +196,7 @@ private fun RowScope.WindField(@StringRes title: Int, knots: Double?, direction:
         FitText(texts[title], Archivo.label, color = color.text, minimumScale = 0.7f)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             // The height is fixed, so a number that shrinks to fit the width never moves the rest.
-            HeroNumber(texts.whole(knots), color.text, Modifier.weight(1f).height(min(104.dp.scaled, 115.dp)), if (isWind) "wind-now" else "gust-now")
+            HeroNumber(texts.whole(knots), color.text, Modifier.weight(1f).height(min(82.dp.scaled, 92.dp)), if (isWind) "wind-now" else "gust-now")
             // Kept invisible beside the gust, so both numbers have the same room and size.
             Column(
                 if (isWind) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
@@ -219,7 +219,7 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
     BoxWithConstraints(modifier, Alignment.CenterStart) {
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
-        val full = Archivo.style(with(density) { min(136.dp.scaled, 150.dp).toSp() }, 800, 72)
+        val full = Archivo.style(with(density) { min(108.dp.scaled, 120.dp).toSp() }, 800, 72)
         val room = constraints.maxWidth
         val scale = remember(text, full, room) {
             val width = measurer.measure(text, full, maxLines = 1, softWrap = false).size.width

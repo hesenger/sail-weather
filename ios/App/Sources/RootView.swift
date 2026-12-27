@@ -167,7 +167,8 @@ enum SheetPosition: CaseIterable {
     }
 }
 
-/// Bottom panel dragged between three heights. The map behind stays usable.
+/// Bottom panel dragged between three heights, from anywhere on it. The map behind stays usable.
+/// It only scrolls when open to the top and still too small for its content: large text or a small screen.
 struct BottomPanel<Header: View, Content: View>: View {
     @Binding var position: SheetPosition
     let height: CGFloat
@@ -175,7 +176,17 @@ struct BottomPanel<Header: View, Content: View>: View {
     let bottomInset: CGFloat
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
-    @GestureState private var drag: CGFloat = 0
+    @State private var drag: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @State private var isAtTop = true
+    @State private var scroll = ScrollPosition(edge: .top)
+
+    private static var handleHeight: CGFloat { 32 }
+
+    private var scrolls: Bool {
+        let room = SheetPosition.full.height(in: height, extra: extra) + bottomInset - Self.handleHeight - extra
+        return position == .full && contentHeight > room + 1
+    }
 
     var body: some View {
         let current = min(max(position.height(in: height, extra: extra) - drag, 120), height * 0.94)
@@ -183,26 +194,26 @@ struct BottomPanel<Header: View, Content: View>: View {
             Capsule()
                 .fill(Palette.line)
                 .frame(width: 48, height: 6)
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .frame(maxWidth: .infinity, minHeight: Self.handleHeight)
                 .contentShape(.rect)
-                .gesture(
-                    DragGesture(coordinateSpace: .global)
-                        .updating($drag) { value, state, _ in state = value.translation.height }
-                        .onEnded { value in
-                            let target = position.height(in: height, extra: extra) - value.predictedEndTranslation.height
-                            withAnimation(.snappy(duration: 0.25)) {
-                                position = SheetPosition.allCases.min {
-                                    abs($0.height(in: height, extra: extra) - target) < abs($1.height(in: height, extra: extra) - target)
-                                }!
-                            }
-                        })
-                .onTapGesture { withAnimation(.snappy(duration: 0.25)) { position = position == .middle ? .peek : .middle } }
+                .onTapGesture { move(to: position == .middle ? .peek : .middle) }
                 .accessibilityElement()
                 .accessibilityLabel("panel.handle")
                 .accessibilityAddTraits(.isButton)
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: move(to: position == .peek ? .middle : .full)
+                    case .decrement: move(to: position == .full ? .middle : .peek)
+                    @unknown default: break
+                    }
+                }
                 .accessibilityIdentifier("panel-handle")
             header
             ScrollView { content.padding(.bottom, bottomInset + 16) }
+                .scrollDisabled(!scrolls)
+                .scrollPosition($scroll)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { contentHeight = $1 }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top <= 1 } action: { isAtTop = $1 }
         }
         .frame(height: current + bottomInset, alignment: .top)
         .frame(maxWidth: .infinity)
@@ -211,7 +222,77 @@ struct BottomPanel<Header: View, Content: View>: View {
                 .fill(Palette.panel)
                 .shadow(color: .black.opacity(0.25), radius: 8)
         }
+        .contentShape(.rect)
+        .gesture(VerticalDrag { goesDown, y in
+            // The handle and the name of the place always move the panel.
+            !scrolls || y < Self.handleHeight + extra || (goesDown && isAtTop)
+        } changed: {
+            drag = $0
+        } ended: { predicted in
+            let target = position.height(in: height, extra: extra) - predicted
+            move(to: SheetPosition.allCases.min {
+                abs($0.height(in: height, extra: extra) - target) < abs($1.height(in: height, extra: extra) - target)
+            }!)
+        })
         .frame(maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func move(to new: SheetPosition) {
+        withAnimation(.snappy(duration: 0.25)) {
+            drag = 0
+            position = new
+            if new != .full { scroll.scrollTo(edge: .top) }
+        }
+    }
+}
+
+/// A drag that only starts up or down, so moving sideways still scrolls the hours.
+struct VerticalDrag: UIGestureRecognizerRepresentable {
+    /// Whether it goes down, and where in the view it starts.
+    let canBegin: (Bool, CGFloat) -> Bool
+    let changed: (CGFloat) -> Void
+    /// Receives where the finger would have stopped.
+    let ended: (CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var canBegin: (Bool, CGFloat) -> Bool = { _, _ in true }
+        let converter: CoordinateSpaceConverter
+
+        init(converter: CoordinateSpaceConverter) { self.converter = converter }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: nil)
+            return abs(velocity.y) > abs(velocity.x) && canBegin(velocity.y > 0, converter.localLocation.y)
+        }
+
+        func gestureRecognizer(_: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer && other.view is UIScrollView
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(converter: converter) }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        context.coordinator.canBegin = canBegin
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.canBegin = canBegin
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let moved = pan.translation(in: nil).y
+        switch pan.state {
+        case .began, .changed: changed(moved)
+        case .ended: ended(moved + pan.velocity(in: nil).y * 0.2)
+        case .cancelled, .failed: ended(0)
+        default: break
+        }
     }
 }

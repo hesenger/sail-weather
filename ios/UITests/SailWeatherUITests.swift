@@ -114,13 +114,89 @@ final class SailWeatherUITests: XCTestCase {
         attach("chosen-near")
         app.buttons["toggle-appearance"].tap()
         attach("chosen-other-appearance")
-        // The name of the place stays with the numbers while they scroll.
+        // The name of the place stays with the numbers while the panel opens.
         app.buttons["sync-badge"].swipeUp()
         XCTAssertTrue(place.isHittable)
-        attach("chosen-scrolled")
+        attach("chosen-expanded")
+        app.buttons["sync-badge"].swipeDown() // The open panel covers the buttons of the map.
         app.buttons["recenter"].tap()
         XCTAssertTrue(place.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["wind-now"].exists)
+    }
+
+    /// The whole panel is its own handle: up opens it, down closes it, and the content never scrolls inside.
+    func testDraggingTheContentMovesThePanel() throws {
+        let app = launch("ok")
+        let wind = app.staticTexts["wind-now"]
+        XCTAssertTrue(wind.waitForExistence(timeout: 10))
+        let handle = app.descendants(matching: .any)["panel-handle"]
+        try XCTSkipUnless(handle.exists, "Only the compact layout has the bottom panel")
+        let gap = wind.frame.minY - handle.frame.minY
+        let middle = handle.frame.minY
+
+        func drag(_ element: XCUIElement, by y: Double) {
+            let start = element.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(.init(dx: 0, dy: y)))
+            RunLoop.current.run(until: .now + 0.6)
+            XCTAssertEqual(wind.frame.minY - handle.frame.minY, gap, accuracy: 1, "The content scrolled")
+        }
+
+        let hours = app.scrollViews["hour-table"]
+        drag(hours, by: -300)
+        let full = handle.frame.minY
+        XCTAssertLessThan(full, middle - 100)
+        attach("panel-dragged-full")
+        // Sideways still belongs to the hours.
+        hours.swipeLeft()
+        XCTAssertEqual(handle.frame.minY, full, accuracy: 1)
+        drag(wind, by: 250)
+        XCTAssertEqual(handle.frame.minY, middle, accuracy: 1)
+        drag(wind, by: 300)
+        XCTAssertGreaterThan(handle.frame.minY, middle + 100)
+        attach("panel-dragged-peek")
+    }
+
+    /// The largest size without the accessibility ones, chosen by many people.
+    func testLargerTextLooksRight() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic", "-databaseName", database,
+                               "-fakePosition", "-23.1,-44.25", "-fakeWeather", "ok",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        let wind = app.staticTexts["wind-now"]
+        XCTAssertTrue(wind.waitForExistence(timeout: 10))
+        attach("larger-text-middle")
+        wind.swipeUp()
+        RunLoop.current.run(until: .now + 0.6)
+        attach("larger-text-full")
+        XCTAssertTrue(app.scrollViews["hour-table"].isHittable)
+    }
+
+    /// With very large text the content does not fit even in the open panel, so there it scrolls.
+    func testLargeTextIsStillReachable() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic", "-databaseName", database,
+                               "-fakePosition", "-23.1,-44.25", "-fakeWeather", "ok",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let wind = app.staticTexts["wind-now"]
+        XCTAssertTrue(wind.waitForExistence(timeout: 10))
+        let handle = app.descendants(matching: .any)["panel-handle"]
+        try XCTSkipUnless(handle.exists, "Only the compact layout has the bottom panel")
+        let middle = handle.frame.minY
+        wind.swipeUp()
+        RunLoop.current.run(until: .now + 0.6)
+        let full = handle.frame.minY
+        XCTAssertLessThan(full, middle - 100)
+        let gap = wind.frame.minY - full
+        app.swipeUp()
+        attach("large-text-scrolled")
+        XCTAssertLessThan(wind.frame.minY - handle.frame.minY, gap - 50)
+        XCTAssertEqual(handle.frame.minY, full, accuracy: 1)
+        app.swipeDown()
+        app.swipeDown()
+        RunLoop.current.run(until: .now + 0.6)
+        XCTAssertGreaterThan(handle.frame.minY, full + 100)
     }
 
     /// A distant place has its own saved forecast, and the one of the boat stays saved.

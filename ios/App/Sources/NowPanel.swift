@@ -167,7 +167,7 @@ struct EmptyForecast: View {
 /// Wind and gust now, readable from afar. Each field has the color of its own strength.
 struct WindFields: View {
     let hour: HourForecast
-    @ScaledMetric(relativeTo: .largeTitle) private var numberHeight = 104
+    @ScaledMetric(relativeTo: .largeTitle) private var numberHeight = 82
 
     var body: some View {
         HStack(spacing: 3) {
@@ -184,7 +184,7 @@ struct WindFields: View {
             HStack(alignment: .center, spacing: 4) {
                 // The height is fixed, so a number that shrinks to fit the width never moves the rest.
                 Color.clear
-                    .frame(height: min(numberHeight, 115))
+                    .frame(height: min(numberHeight, 92))
                     .overlay(alignment: .leading) {
                         Text(verbatim: Format.knots(knots))
                             .heroNumber()

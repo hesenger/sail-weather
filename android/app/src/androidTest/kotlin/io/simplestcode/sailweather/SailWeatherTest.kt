@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +28,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
@@ -226,16 +229,70 @@ class SailWeatherTest {
         assertTrue(exists("wind-now"))
     }
 
-    /** The name of the place stays with the numbers while they scroll, also in the smallest panel. */
-    @Test fun nameOfTheChosenPlaceDoesNotScrollAway() {
+    private fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+
+    private fun swipe(tag: String, up: Boolean) {
+        compose.onNodeWithTag(tag).performTouchInput { if (up) swipeUp(durationMillis = 100) else swipeDown(durationMillis = 100) }
+        compose.waitForIdle()
+    }
+
+    /** The whole panel is its own handle: up opens it, down closes it, and the content never scrolls inside. */
+    @Test fun draggingTheContentMovesThePanel() {
+        launch("ok")
+        waitFor("wind-now")
+        compose.waitForIdle()
+        val middle = top("panel-handle")
+        val gap = top("wind-now") - middle
+        fun assertNotScrolled() = assertEquals("the content scrolled", gap, top("wind-now") - top("panel-handle"), 1f)
+
+        swipe("hour-table", up = true)
+        val full = top("panel-handle")
+        assertTrue("$full is not above $middle", full < middle - 100)
+        assertNotScrolled()
+        // Sideways still belongs to the hours.
+        compose.onNodeWithTag("hour-table").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(full, top("panel-handle"), 1f)
+        repeat(3) { if (top("panel-handle") <= middle + 100) swipe("hour-table", up = false) }
+        assertTrue(top("panel-handle") > middle + 100)
+        assertNotScrolled()
+    }
+
+    /** With very large text the content does not fit even in the open panel, so there it scrolls. */
+    @Test fun largeTextIsStillReachable() {
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes().decodeToString().trim() }
+        val before = shell("settings get system font_scale")
+        try {
+            shell("settings put system font_scale 2.0")
+            launch("ok")
+            waitFor("wind-now")
+            compose.waitForIdle()
+            val middle = top("panel-handle")
+            swipe("panel", up = true)
+            val full = top("panel-handle")
+            assertTrue(full < middle - 100)
+            repeat(3) { swipe("panel", up = true) }
+            assertEquals(full, top("panel-handle"), 1f)
+            val panel = compose.onNodeWithTag("panel").fetchSemanticsNode().boundsInRoot
+            val hours = compose.onNodeWithTag("hour-table").fetchSemanticsNode()
+            assertTrue("the last row is hidden", hours.positionInRoot.y + hours.size.height <= panel.bottom + 1)
+            repeat(5) { if (top("panel-handle") <= full + 100) swipe("panel", up = false) }
+            assertTrue(top("panel-handle") > full + 100)
+        } finally {
+            if (before == "null") shell("settings delete system font_scale") else shell("settings put system font_scale $before")
+        }
+    }
+
+    /** The name of the place stays with the numbers while the panel moves, also in the smallest panel. */
+    @Test fun nameOfTheChosenPlaceStaysWithTheNumbers() {
         launch("ok")
         waitFor("wind-now")
         holdMap(0.3f, 0.25f)
-        val before = compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot
-        repeat(2) { compose.onNodeWithTag("panel").performTouchInput { swipeUp() } }
-        compose.waitForIdle()
+        val gap = top("wind-now") - top("chosen-place")
+        repeat(2) { swipe("panel", up = true) }
         compose.onNodeWithTag("chosen-place").assertIsDisplayed()
-        assertEquals(before, compose.onNodeWithTag("chosen-place").fetchSemanticsNode().boundsInRoot)
+        assertEquals(gap, top("wind-now") - top("chosen-place"), 1f)
         tap("panel-handle")
         compose.waitForIdle()
         compose.onNodeWithTag("chosen-place").assertIsDisplayed()
