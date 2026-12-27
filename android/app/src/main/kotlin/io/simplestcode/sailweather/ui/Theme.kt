@@ -67,7 +67,7 @@ data class Palette(
             panel = Color(0xFFFFFFFF), tile = Color(0xFFEAEFF3), text = Color(0xFF000000), label = Color(0xFF33373A),
             line = Color(0xFF7A8288), action = Color(0xFF0033A0), warning = Color(0xFF7A3300), error = Color(0xFF960018),
             windLight = Color(0xFF0033A0), windModerate = Color(0xFFFFC800), windStrong = Color(0xFFC8102E),
-            rainLight = Color(0xFFA6E9F2), rainModerate = Color(0xFF1FB4D2), rainHeavy = Color(0xFF6A1FA0),
+            rainLight = Color(0xFFC4F0F7), rainModerate = Color(0xFF6FD3E8), rainHeavy = Color(0xFF6A1FA0),
         )
         val Dark = Palette(
             isDark = true,

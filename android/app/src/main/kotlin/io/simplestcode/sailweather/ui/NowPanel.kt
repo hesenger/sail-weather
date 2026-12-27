@@ -30,11 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -62,8 +58,10 @@ fun NowPanel(model: AppModel, showDetails: () -> Unit, allowPosition: () -> Unit
         val hour = model.hours.firstOrNull()
         if (hour != null) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                WindFields(hour)
-                Summary(hour) { SyncBadge(model, showDetails) }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    WindFields(hour)
+                    Summary(hour) { SyncBadge(model, showDetails) }
+                }
                 StaleWarning(model)
                 HourTable(model.hours)
             }
@@ -229,7 +227,7 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
     }
 }
 
-/** Rain, waves and the state of the sync, side by side. */
+/** Rain, waves and the state of the sync, side by side. The rain has the color of its strength, as the wind does. */
 @Composable
 private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
     val texts = LocalTexts.current
@@ -238,26 +236,25 @@ private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
         Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier, LocalPalette.current.rain(hour.rain))
         Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
     }
-    Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (isLargeText) Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) { amounts(Modifier) } else amounts(Modifier.weight(1f))
-        badge()
+    Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        if (isLargeText) Column(Modifier.weight(1f)) { amounts(Modifier.fillMaxWidth()) } else amounts(Modifier.weight(1f).fillMaxHeight())
+        Box(Modifier.padding(horizontal = 12.dp)) { badge() }
     }
 }
 
 @Composable
 private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int, modifier: Modifier, field: Palette.Field? = null) {
     val texts = LocalTexts.current
-    Row(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        SailIcon(icon, size = 30.dp.scaled)
+    val palette = LocalPalette.current
+    val color = field?.text ?: palette.text
+    Row(
+        modifier.background(field?.fill ?: Color.Transparent).semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 10.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        SailIcon(icon, size = 30.dp.scaled, tint = color)
         Column {
-            FitText(texts[title], Archivo.label, color = LocalPalette.current.label)
-            // Drawn around the number, so it stays in the same place with and without color.
-            val marked = if (field == null) Modifier else Modifier.drawBehind {
-                val margin = 5.dp.toPx()
-                drawRoundRect(field.fill, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height), CornerRadius(margin))
-            }
-            val color = field?.text ?: LocalPalette.current.text
-            Row(marked, Arrangement.spacedBy(4.dp)) {
+            FitText(texts[title], Archivo.label, color = field?.text ?: palette.label)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(value, Modifier.alignByBaseline(), color = color, style = Archivo.value, maxLines = 1)
                 FitText(texts[if (value == Texts.MISSING) R.string.value_missing else unit], Archivo.label, Modifier.alignByBaseline(), color = color)
             }
