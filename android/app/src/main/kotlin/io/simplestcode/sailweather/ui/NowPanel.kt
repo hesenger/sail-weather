@@ -106,7 +106,7 @@ fun ChosenPlaceHeader(model: AppModel, close: () -> Unit) {
     Row(Modifier.height(CHOSEN_HEADER_HEIGHT).padding(start = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         SailIcon(R.drawable.ic_map_pin_fill, size = 26.dp, tint = palette.action)
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("chosen-place")) {
-            FitText(texts[R.string.chosen_title], Archivo.style(19.sp, 700))
+            FitText(model.chosenPlace?.name(texts.language) ?: texts[R.string.chosen_title], Archivo.style(19.sp, 700))
             val detail = if (distance != null) texts[R.string.chosen_distance, texts.miles(distance)] else model.chosenPoint?.degreesAndMinutes.orEmpty()
             FitText(detail, Archivo.label, color = palette.label)
         }

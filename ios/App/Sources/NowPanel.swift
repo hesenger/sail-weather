@@ -65,7 +65,8 @@ struct ChosenPlaceHeader: View {
         HStack(spacing: 10) {
             Image(systemName: "mappin.and.ellipse").font(.title3.bold()).foregroundStyle(Palette.action)
             VStack(alignment: .leading, spacing: 0) {
-                Text("chosen.title").modifier(Archivo(size: 19, weight: 700, relativeTo: .title3))
+                Text(verbatim: model.chosenPlace?.name(in: Language.shared.mapLanguage) ?? tr("chosen.title"))
+                    .modifier(Archivo(size: 19, weight: 700, relativeTo: .title3))
                 Text(detail).label().foregroundStyle(Palette.label)
             }
             .lineLimit(1)

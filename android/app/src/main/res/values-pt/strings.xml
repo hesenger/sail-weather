@@ -105,6 +105,9 @@
     <string name="panel_handle">Painel da previsão</string>
     <string name="panel_hide">Esconder previsão</string>
     <string name="panel_show">Mostrar previsão</string>
+    <string name="search_none">Nenhum lugar com esse nome. Você também pode tocar e segurar no mapa.</string>
+    <string name="search_open">Buscar um lugar</string>
+    <string name="search_prompt">Cidade, baía ou estreito</string>
     <string name="settings_open">Ajustes e detalhes</string>
     <string name="sync_now">Sincronizar agora</string>
     <string name="sync_status_failed">Falha</string>

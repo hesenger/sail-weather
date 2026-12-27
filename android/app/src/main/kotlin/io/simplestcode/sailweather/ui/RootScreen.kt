@@ -22,13 +22,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -109,6 +111,7 @@ fun RootScreen(model: AppModel, settings: Settings, allowPosition: () -> Unit) {
     var isPanelOpen by rememberSaveable { mutableStateOf(true) }
     var sheetPosition by rememberSaveable { mutableStateOf(SheetPosition.MIDDLE) }
     var showsDetails by rememberSaveable { mutableStateOf(false) }
+    var showsSearch by rememberSaveable { mutableStateOf(false) }
 
     fun returnToBoat() {
         model.returnToBoat()
@@ -116,7 +119,8 @@ fun RootScreen(model: AppModel, settings: Settings, allowPosition: () -> Unit) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.panel)) {
-        val bars = WindowInsets.safeDrawing.asPaddingValues()
+        // Without the keyboard, which covers the map but never changes the layout.
+        val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
         val left = bars.calculateStartPadding(LayoutDirection.Ltr)
         val right = bars.calculateEndPadding(LayoutDirection.Ltr)
         val top = bars.calculateTopPadding()
@@ -139,15 +143,16 @@ fun RootScreen(model: AppModel, settings: Settings, allowPosition: () -> Unit) {
         val controls: @Composable (PaddingValues) -> Unit = { padding ->
             Controls(
                 model, settings, layout, isPanelOpen, Modifier.padding(padding).padding(12.dp),
-                togglePanel = { isPanelOpen = !isPanelOpen }, showDetails = { showsDetails = true }, returnToBoat = ::returnToBoat,
+                togglePanel = { isPanelOpen = !isPanelOpen }, showDetails = { showsDetails = true },
+                showSearch = { showsSearch = true }, returnToBoat = ::returnToBoat,
             )
         }
         val panel = @Composable { NowPanel(model, { showsDetails = true }, allowPosition) }
         val header = @Composable { ChosenPlaceHeader(model, ::returnToBoat) }
 
         // The same map stays on screen in every layout, so resizing keeps its position.
-        // Behind the details, nothing is read aloud.
-        Box(Modifier.fillMaxSize().then(if (showsDetails) Modifier.clearAndSetSemantics {} else Modifier)) {
+        // Behind the details and the search, nothing is read aloud.
+        Box(Modifier.fillMaxSize().then(if (showsDetails || showsSearch) Modifier.clearAndSetSemantics {} else Modifier)) {
             OfflineMap(
                 MapContent(
                     model.position?.coordinate, model.chosenPoint, if (model.place == null) null else model.forecast?.grid,
@@ -178,13 +183,20 @@ fun RootScreen(model: AppModel, settings: Settings, allowPosition: () -> Unit) {
             }
         }
         DetailsOverlay(showsDetails, model, settings, close = { showsDetails = false })
+        SearchOverlay(showsSearch, model, close = { showsSearch = false }) { place ->
+            showsSearch = false
+            model.choose(place)
+            // The map goes there, and is not behind the panel.
+            recenterCount += 1
+            if (sheetPosition == SheetPosition.FULL) sheetPosition = SheetPosition.MIDDLE
+        }
     }
 }
 
 @Composable
 private fun Controls(
     model: AppModel, settings: Settings, layout: LayoutKind, isPanelOpen: Boolean, modifier: Modifier,
-    togglePanel: () -> Unit, showDetails: () -> Unit, returnToBoat: () -> Unit,
+    togglePanel: () -> Unit, showDetails: () -> Unit, showSearch: () -> Unit, returnToBoat: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val texts = LocalTexts.current
@@ -216,6 +228,7 @@ private fun Controls(
             ) { settings.appearance = if (palette.isDark) Appearance.LIGHT else Appearance.DARK }
             MapButton(R.drawable.ic_gear_fill, texts[R.string.settings_open], "open-details", onClick = showDetails)
             Spacer(Modifier.weight(1f))
+            MapButton(R.drawable.ic_magnifying_glass_bold, texts[R.string.search_open], "open-search", onClick = showSearch)
             MapButton(R.drawable.ic_crosshair_simple_bold, texts[R.string.map_recenter], "recenter", onClick = returnToBoat)
         }
     }

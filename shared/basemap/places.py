@@ -44,7 +44,8 @@ def main(path, index):
         for key in sorted(places):
             names, latitude, longitude = places[key]
             local = names["name"]
-            other = [names.get(f"name:{language}") for language in ("pt", "en", "es")]
+            # English is the fallback, as on the map. NULL means the same as the local name.
+            other = [names.get(f"name:{language}") or names.get("name:en") for language in ("pt", "en", "es")]
             search = "".join("\n" + text for text in dict.fromkeys(fold(name) for name in [local, *other] if name))
             db.execute("INSERT INTO place (name, name_pt, name_en, name_es, search, latitude, longitude, rank) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                        (local, *(name if name != local else None for name in other), search,

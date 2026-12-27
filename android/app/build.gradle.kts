@@ -11,8 +11,8 @@ android {
         applicationId = "io.simplestcode.sailweather"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -101,6 +101,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("fixtures", repository.dir("shared/fixtures").asFile.path)
     // LIVE=1 ./gradlew test also reads the real server.
     providers.environmentVariable("LIVE").orNull?.let { systemProperty("live", it) }
+    inputs.file(repository.file("shared/MapData/basemap.mbtiles")).withPathSensitivity(PathSensitivity.NONE)
     inputs.dir(repository.dir("shared/fixtures")).withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging { events("failed", "skipped"); showStandardStreams = true }
 }

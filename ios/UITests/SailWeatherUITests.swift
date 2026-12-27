@@ -225,6 +225,60 @@ final class SailWeatherUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["chosen-place"].exists)
     }
 
+    /// Found by any part of the name, without internet for the search, and still named after opening the app again.
+    func testSearchFindsAPlaceByName() {
+        var app = launch("ok")
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 10))
+        attach("search-button")
+        app.buttons["open-search"].tap()
+        let field = app.textFields["search-text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("arat")
+        let results = app.buttons.matching(identifier: "search-result")
+        let paraty = results.matching(NSPredicate(format: "label BEGINSWITH 'Paraty'")).firstMatch
+        XCTAssertTrue(paraty.waitForExistence(timeout: 5))
+        XCTAssertTrue(paraty.label.contains("MN de você"))
+        attach("search-results")
+        paraty.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        let place = app.staticTexts["chosen-place"]
+        waitForLabel(place, containing: "Paraty", timeout: 5)
+        XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 10))
+        attach("search-chosen")
+        app.terminate()
+
+        app = launch("offline")
+        waitForLabel(app.staticTexts["chosen-place"], containing: "Paraty", timeout: 5)
+        // A point touched on the map has no name.
+        onMap(app, 0.3, 0.2).press(forDuration: 1)
+        waitForLabel(app.staticTexts["chosen-place"], containing: "Ponto no mapa", timeout: 5)
+        app.buttons["recenter"].tap()
+        XCTAssertTrue(app.staticTexts["chosen-place"].waitForNonExistence(timeout: 3))
+    }
+
+    func testSearchWithoutResultsWithoutGPSAndWithLargeText() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic", "-databaseName", database,
+                               "-fakePosition", "denied", "-fakeWeather", "ok",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["no-position"].waitForExistence(timeout: 10))
+        app.buttons["open-search"].tap()
+        let field = app.textFields["search-text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("xqz")
+        XCTAssertTrue(app.staticTexts["search-none"].waitForExistence(timeout: 5))
+        attach("search-none")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "venice")
+        let venice = app.buttons.matching(identifier: "search-result").matching(NSPredicate(format: "label CONTAINS 'Venezia'")).firstMatch
+        XCTAssertTrue(venice.waitForExistence(timeout: 5))
+        attach("search-large-text")
+        app.buttons["close-search"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["no-position"].exists)
+    }
+
     func testPlaceCanBeChosenWithoutGPS() {
         let app = launch("ok", position: "denied")
         XCTAssertTrue(app.staticTexts["no-position"].waitForExistence(timeout: 10))

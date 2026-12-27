@@ -13,24 +13,32 @@ import io.simplestcode.sailweather.core.ForecastGrid
 import io.simplestcode.sailweather.core.HourForecast
 import io.simplestcode.sailweather.core.NetworkPolicy
 import io.simplestcode.sailweather.core.Outlook
+import io.simplestcode.sailweather.core.Place
+import io.simplestcode.sailweather.core.PlaceFinder
 import io.simplestcode.sailweather.core.StoredPosition
 import io.simplestcode.sailweather.core.SyncSchedule
 import io.simplestcode.sailweather.core.SyncState
 import io.simplestcode.sailweather.core.SyncStatus
 import io.simplestcode.sailweather.core.TileProvider
+import io.simplestcode.sailweather.ui.BasemapStyle
 import java.time.Duration
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Holds what the screens show. Every value comes from the local database; the network only feeds the database.
@@ -50,6 +58,10 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     var outlook by mutableStateOf(Outlook())
         private set
 
+    /** The place found by name, while it is the chosen point. */
+    var chosenPlace by mutableStateOf<Place?>(null)
+        private set
+
     var syncIntervalMinutes: Int
         get() = settings.syncIntervalMinutes
         set(value) {
@@ -66,6 +78,7 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     /** Saved apart, so looking at another place never drops the forecast of the boat. */
     private val boat: SavedPlace
     private val chosen: SavedPlace
+    private val places: Deferred<PlaceFinder?>
     private var nextSync: Job? = null
     private var ticker: Job? = null
     private var isActive = false
@@ -84,6 +97,17 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
         boat.coordinate = position?.coordinate
         chosen.coordinate = chosen.database.lastPosition?.coordinate
 
+        places = scope.async {
+            runCatching { BasemapStyle.install(context).let { withContext(Dispatchers.IO) { PlaceFinder(it) } } }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull()
+        }
+        chosenPoint?.let { point ->
+            scope.launch {
+                val place = places.await()?.placeAt(point)
+                if (chosenPoint == point) chosenPlace = place
+            }
+        }
+
         // Both calls deliver the saved data before returning.
         for (place in listOf(boat, chosen)) place.observe(scope, ::savedDataChanged)
         location.onUpdate = ::receive
@@ -92,9 +116,11 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     }
 
     /** Only for tests, which open the app many times in one process. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun close() {
         enterBackground()
         network.stop()
+        if (places.isCompleted && !places.isCancelled) places.getCompleted()?.close()
         scope.cancel()
         boat.database.close()
         chosen.database.close()
@@ -132,8 +158,13 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
 
     private fun SavedPlace.covers(place: Coordinate) = forecast?.let { place in it.grid } ?: false
 
-    fun choose(point: Coordinate) {
+    suspend fun findPlaces(text: String): List<Place> = places.await()?.search(text, position?.coordinate).orEmpty()
+
+    fun choose(place: Place) = choose(place.coordinate, place)
+
+    fun choose(point: Coordinate, place: Place? = null) {
         chosen.coordinate = point
+        chosenPlace = place
         refreshDerived()
         scope.launch { chosen.database.savePosition(StoredPosition(point, Instant.now())) }
         // Starts before the next frame, so the result of a previous point is never shown for this one.
@@ -143,6 +174,7 @@ class AppModel(context: Context, private val settings: Settings, options: Launch
     fun returnToBoat() {
         if (chosenPoint == null) return
         chosen.coordinate = null
+        chosenPlace = null
         refreshDerived()
         scope.launch { chosen.database.clearPosition() }
     }
