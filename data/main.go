@@ -191,6 +191,10 @@ func main() {
 	to := flag.String("upload", "", "upload address; needs UPLOAD_TOKEN")
 	have := flag.String("published", "", "public index; nothing is done when it already has the latest run")
 	flag.Parse()
+	// First and apart: it takes seconds, and a problem with the gauges never stops the forecast.
+	if err := measureRain(context.Background(), *out, *to); err != nil {
+		log.Printf("rain: %v", err)
+	}
 	if err := build(context.Background(), *hours, strings.Split(*only, ","), *out, *parallel, *to, *have); err != nil {
 		log.Fatal(err)
 	}

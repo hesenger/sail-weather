@@ -19,13 +19,14 @@ There is no application server and no server database. A scheduled job turns the
 ```mermaid
 flowchart LR
   A["ECMWF models<br/>open data by Open-Meteo<br/>(AWS)"] -->|only the bytes needed| B["data/<br/>Go program<br/>(GitHub Actions)"]
+  F["Rain gauges in Brazil<br/>(CEMADEN)"] -->|rain in the last hour| B
   B -->|write| C["worker/<br/>clock and upload gate<br/>(Cloudflare Worker)"]
-  C -.->|starts, twice an hour| B
+  C -.->|starts, every 10 minutes| B
   C --> D[("Public files<br/>(Cloudflare R2)")]
   D -->|read| E["ios/<br/>app + SQLite<br/>+ offline map"]
 ```
 
-1. **Capture.** ECMWF runs its models four times a day. Twice an hour, the Worker starts a Go program on GitHub Actions, which looks for a new run. It reads only the parts it needs of the global files and cuts the coasts of Brazil, the United States and Europe into regions of 2 by 2 degrees: 417 files, 36 MB per run, in under a minute.
+1. **Capture.** ECMWF runs its models four times a day. Every 10 minutes, the Worker starts a Go program on GitHub Actions, which looks for a new run. It reads only the parts it needs of the global files and cuts the coasts of Brazil, the United States and Europe into regions of 2 by 2 degrees: 417 files, 36 MB per run, in under a minute. Each time, it also reads the rain measured by the gauges of the Brazilian coast.
 2. **Publish.** The same tiny Worker, the only one that can write, stores the files in R2. `index.json` is written last, so a run is visible only when it is complete. Old runs are deleted after 4 days. What was forecast at three places is kept in a private bucket, to be compared with the measurements.
 3. **Read.** The app checks `index.json`, downloads the 4 regions around the boat (about 350 KB per run) and replaces the saved forecast in one transaction.
 4. **Show.** The screen reads only from the device: forecast in SQLite, map inside the app. It opens at once, with or without internet, and always shows how old the forecast is.
@@ -37,7 +38,7 @@ The server never learns the position of the boat, only which regions were asked 
 | Service | What it does | Free limit | Used |
 |---|---|---|---|
 | Open-Meteo open data on AWS | Source of the forecast | Public | Reads each run once |
-| GitHub Actions | Runs the capture | Free for public repositories | About 1 minute per check |
+| GitHub Actions | Runs the capture | Free for public repositories | Less than 1 minute per check |
 | Cloudflare Workers | Starts the capture and receives the files | 100,000 requests a day | About 1,700 a day |
 | Cloudflare R2 storage | Keeps 4 days of runs | 10 GB | About 0.6 GB |
 | Cloudflare R2 writes | | 1 million a month | About 50,000 |
@@ -77,7 +78,7 @@ cd data && go run . -regions br -hours 24 -out out
 
 ## Use the data
 
-The files are public, with no key and no sign-up. Start at [index.json](https://sailweather-data.simplestcode.io/v1/index.json) and read the [format](shared/forecast-format.md). Credit Open-Meteo and ECMWF.
+The files are public, with no key and no sign-up. Start at [index.json](https://sailweather-data.simplestcode.io/v1/index.json) and read the [format](shared/forecast-format.md). Credit Open-Meteo and ECMWF, and CEMADEN for the measured rain.
 
 ## Limits
 

@@ -2,7 +2,7 @@
 // bucket and their history to a private one, so the capture job needs no Cloudflare account key.
 // It is also the clock of the capture: GitHub's own schedule never fired.
 const CAPTURE = "https://api.github.com/repos/hesenger/sail-weather/actions/workflows/forecast.yml/dispatches";
-const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/index\.json)$/;
+const PATH = /^\/(v1\/runs\/\d{8}T\d{4}Z\/[+-]\d{2}[+-]\d{3}\.bin|v1\/(?:index|rain)\.json)$/;
 const HISTORY = /^\/history\/(\d{8}T\d{4}Z\.json)$/;
 const MAX_BYTES = 2_000_000;
 
@@ -28,11 +28,11 @@ export default {
       await env.HISTORY.put(history[1], request.body, { httpMetadata: { contentType: "application/json" } });
       return new Response("ok\n");
     }
-    const index = match[1] === "v1/index.json";
+    const age = { "v1/index.json": 300, "v1/rain.json": 120 }[match[1]];
     await env.DATA.put(match[1], request.body, {
       httpMetadata: {
-        contentType: index ? "application/json" : "application/octet-stream",
-        cacheControl: index ? "public, max-age=300" : "public, max-age=604800, immutable",
+        contentType: age ? "application/json" : "application/octet-stream",
+        cacheControl: age ? `public, max-age=${age}` : "public, max-age=604800, immutable",
       },
     });
     return new Response("ok\n");

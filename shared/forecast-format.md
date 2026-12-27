@@ -32,3 +32,12 @@ from zero). All low bytes come first, then all high bytes. After adding up,
 | wave period | 10 | s |
 
 The data is by Open-Meteo.com and ECMWF, CC BY 4.0. If you use it, credit them.
+
+## Measured rain
+
+`v1/rain.json` is replaced every 10 minutes and covers the coast of Brazil. Each item of `gauges` is
+`[latitude, longitude, millimetres in the last hour, Unix time of the last value sent]`. The values are
+raw, as the gauges send them. A gauge that stopped sending is not in the list. A zero is only true at the
+gauge: showers are often smaller than the distance between two of them.
+
+The data is from the monitoring network of CEMADEN/MCTI. If you use it, credit them.

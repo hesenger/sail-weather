@@ -1,5 +1,5 @@
 name: forecast
-# Started twice an hour by the Worker in worker/. A run already published ends in seconds.
+# Started every 10 minutes by the Worker in worker/: measured rain each time, and the forecast when there is a new run.
 on: workflow_dispatch
 permissions:
   contents: read

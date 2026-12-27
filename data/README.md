@@ -23,6 +23,14 @@ The format of the files is in [shared/forecast-format.md](../shared/forecast-for
 Weather data by Open-Meteo.com and ECMWF, CC BY 4.0. Code under GPL-2.0, as
 `internal/om` includes the C sources of om-file-format.
 
+## Measured rain
+
+`rain.go` reads what the rain gauges of CEMADEN measured in the last hour in the Brazilian states with a
+coast, and publishes `v1/rain.json`. It runs before the forecast, and a problem with it never stops the
+forecast. `gauges.csv` has the place of each gauge; `go run ./cmd/gauges` refreshes it.
+
+Source: monitoring network of CEMADEN/MCTI. They ask that every use names them.
+
 ## History
 
 After each run is published, `record.go` keeps what was forecast at a few places with an official
