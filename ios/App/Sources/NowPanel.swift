@@ -1,30 +1,19 @@
 import SailCore
 import SwiftUI
 
-/// The weather at the boat or at the chosen point: now, in one sentence, and hour by hour.
+/// The weather at the boat or at the chosen point: now and hour by hour.
 struct NowPanel: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var textSize
     let showDetails: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let hour = model.hours.first {
-                WindFields(hour: hour)
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Very large text takes more lines instead of being cut.
-                        ForEach(model.outlook.sentences, id: \.self) { Text($0).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7) }
-                    }
-                    .sentence()
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("outlook")
-                    Spacer(minLength: 0)
-                    SyncBadge(action: showDetails)
+                VStack(spacing: 3) {
+                    WindFields(hour: hour)
+                    Summary(hour: hour, showDetails: showDetails)
                 }
-                .padding(.horizontal, 16)
                 warnings
-                RainAndWaves(hour: hour)
                 HourTable(hours: model.hours, now: model.now)
             } else if model.place == nil {
                 NoPosition(showDetails: showDetails)
@@ -217,24 +206,30 @@ struct WindFields: View {
     }
 }
 
-struct RainAndWaves: View {
+/// Rain, waves and the state of the sync, side by side. The rain has the color of its strength, as the wind does.
+struct Summary: View {
     let hour: HourForecast
+    let showDetails: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-        layout {
-            item("cloud-rain-fill", "now.rain", Format.decimal(hour.rain), "unit.millimeters")
+        HStack(spacing: 0) {
+            item("cloud-rain-fill", "now.rain", Format.decimal(hour.rain), "unit.millimeters", Palette.rain(hour.rain))
             item("waves-bold", "now.waves", Format.decimal(hour.waveHeight), "unit.meters")
+            SyncBadge(action: showDetails)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
         }
-        .padding(.horizontal, 16)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func item(_ icon: String, _ title: LocalizedStringKey, _ value: String, _ unit: LocalizedStringKey) -> some View {
-        HStack(spacing: 10) {
-            Icon(icon, size: 30)
+    private func item(_ icon: String, _ title: LocalizedStringKey, _ value: String, _ unit: LocalizedStringKey,
+                      _ field: (fill: Color, text: Color)? = nil) -> some View {
+        HStack(spacing: 8) {
+            // The name says the same as the icon, so large text takes its room.
+            if !textSize.isAccessibilitySize { Icon(icon, size: 30) }
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).label().foregroundStyle(Palette.label)
+                Text(title).label().foregroundStyle(field?.text ?? Palette.label)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value).value()
                     Text(value == Format.missing ? "value.missing" : unit).label()
@@ -243,7 +238,11 @@ struct RainAndWaves: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(field?.text ?? Palette.text)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(field?.fill ?? .clear)
         .accessibilityElement(children: .combine)
     }
 }
@@ -301,6 +300,7 @@ struct HourTable: View {
 
     private func cell(_ hour: HourForecast) -> some View {
         let isNow = hour.start == hours.first?.start
+        let rain = Palette.rain(hour.rain)
         let startsDay = Format.calendar.component(.hour, from: hour.start) == 0
         return VStack(spacing: gap) {
             Group {
@@ -314,9 +314,10 @@ struct HourTable: View {
             wind(hour.windGust)
             WindNeedle(degrees: hour.windDirection, size: 24).frame(height: row)
             Text(verbatim: Format.decimal(hour.rain))
-                .modifier(Archivo(size: 17, weight: (hour.rain ?? 0) >= 0.2 ? 800 : 500))
-                .foregroundStyle((hour.rain ?? 0) >= 0.2 ? Palette.rain : Palette.label)
-                .frame(height: row)
+                .modifier(Archivo(size: 17, weight: rain == nil ? 500 : 800))
+                .foregroundStyle(rain?.text ?? Palette.label)
+                .frame(width: column, height: row)
+                .background(rain?.fill ?? .clear)
             Text(verbatim: Format.decimal(hour.waveHeight)).label().frame(height: row)
             Text(verbatim: Format.seconds(hour.wavePeriod)).label().foregroundStyle(Palette.label).frame(height: row)
         }

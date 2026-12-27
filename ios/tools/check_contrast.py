@@ -20,14 +20,15 @@ def ratio(a, b):
 
 failed = False
 for mode, index in (("light", 0), ("dark", 1)):
-    for name in ("text", "label", "action", "rain", "good", "warning", "error"):
+    for name in ("text", "label", "action", "good", "warning", "error"):
         worst = min(ratio(colors[name][index], colors[b][index]) for b in ("panel", "tile"))
         ok = worst >= 7
         failed |= not ok
         print(f"{mode:5} {name:8} {worst:5.1f}:1 {'ok' if ok else 'LOW'}")
-# Large bold numbers on the wind fields.
+# Bold numbers on the wind and rain fields.
 for mode, index in (("light", 0), ("dark", 1)):
-    for name, number in (("windLight", "FFFFFF"), ("windModerate", "000000"), ("windStrong", "FFFFFF")):
+    for name, number in (("windLight", "FFFFFF"), ("windModerate", "000000"), ("windStrong", "FFFFFF"),
+                         ("rainLight", ("000000", "FFFFFF")[index]), ("rainModerate", "000000"), ("rainHeavy", "FFFFFF")):
         value = ratio(number, colors[name][index])
         failed |= value < 4.5
         print(f"{mode:5} {name:12} {value:5.1f}:1 {'ok' if value >= 4.5 else 'LOW'}")

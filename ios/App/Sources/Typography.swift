@@ -25,7 +25,6 @@ extension View {
     func heroNumber() -> some View { modifier(Archivo(size: 102, weight: 800, width: 72, maximum: 113, relativeTo: .largeTitle)) }
     func cellNumber() -> some View { modifier(Archivo(size: 32, weight: 800, width: 78, relativeTo: .title)) }
     func label() -> some View { modifier(Archivo(size: 17)) }
-    func sentence() -> some View { modifier(Archivo(size: 17)) }
     func value() -> some View { modifier(Archivo(size: 28, weight: 800, width: 88, relativeTo: .title)) }
 }
 

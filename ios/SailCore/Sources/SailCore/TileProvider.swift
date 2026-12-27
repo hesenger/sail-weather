@@ -23,6 +23,10 @@ public struct TileProvider: WeatherProvider {
         try TileParser.tile(from: await load(Self.path(id, run), policy), id: id, run: run)
     }
 
+    public func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge] {
+        try TileParser.gauges(from: await load(source.rawValue, policy))
+    }
+
     static func path(_ id: TileID, _ run: PublishedRun) -> String {
         let style = Date.VerbatimFormatStyle(
             format: "\(year: .padded(4))\(month: .twoDigits)\(day: .twoDigits)T\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)Z",
@@ -75,6 +79,19 @@ enum TileParser {
         let tiles = index.tiles.compactMap(TileID.init(name:))
         guard !tiles.isEmpty, tiles.count == index.tiles.count else { throw SyncFailure.invalidData }
         return PublishedRun(initializedAt: index.run, hours: index.hours, tiles: Set(tiles))
+    }
+
+    private struct RainFile: Decodable {
+        let gauges: [[Double]]
+    }
+
+    /// Each gauge is `[latitude, longitude, millimetres in the last hour, Unix time]`.
+    static func gauges(from data: Data) throws -> [Gauge] {
+        guard let file = try? JSONDecoder().decode(RainFile.self, from: data),
+              file.gauges.allSatisfy({ $0.count == 4 && (0...500).contains($0[2]) }) else { throw SyncFailure.invalidData }
+        return file.gauges.map {
+            Gauge(coordinate: Coordinate(latitude: $0[0], longitude: $0[1]), rain: $0[2], measuredAt: Date(timeIntervalSince1970: $0[3]))
+        }
     }
 
     private static let headerSize = 24

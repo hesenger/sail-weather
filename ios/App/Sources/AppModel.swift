@@ -14,7 +14,8 @@ final class AppModel {
     private(set) var now = Date()
     /// Hours at the place on screen, from the current one. Prepared here so that drawing never computes.
     private(set) var hours: [HourForecast] = []
-    private(set) var outlook = Outlook(hours: [])
+    /// The measurement behind the rain of the current hour. Nil when that is the forecast.
+    private(set) var gauge: Gauge?
     /// The place found by name, while it is the chosen point.
     private(set) var chosenPlace: Place?
 
@@ -47,7 +48,7 @@ final class AppModel {
         forcedOffline = options.isOffline
         isOnline = !options.isOffline
         let savedInterval = UserDefaults.standard.integer(forKey: "syncIntervalMinutes")
-        syncIntervalMinutes = Self.intervalChoices.contains(savedInterval) ? savedInterval : 60
+        syncIntervalMinutes = Self.intervalChoices.contains(savedInterval) ? savedInterval : 30
         position = boat.database.lastPositionNow()
         boat.coordinate = position?.coordinate
         chosen.coordinate = chosen.database.lastPositionNow()?.coordinate
@@ -165,9 +166,8 @@ final class AppModel {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))
                 guard !Task.isCancelled, let self else { return }
-                let previousHour = Int(self.now.timeIntervalSince1970 / 3600)
                 self.now = Date()
-                if Int(self.now.timeIntervalSince1970 / 3600) != previousHour { self.refreshDerived() }
+                self.refreshDerived()
             }
         }
     }
@@ -234,9 +234,11 @@ final class AppModel {
     }
 
     private func refreshDerived() {
-        let hours = place.flatMap { forecast?.hours(at: $0, from: now) } ?? []
-        guard hours != self.hours else { return }
-        self.hours = hours
-        outlook = Outlook(hours: hours)
+        var hours = place.flatMap { forecast?.hours(at: $0, from: now) } ?? []
+        // What was measured takes the place of what was expected, only in the current hour.
+        let gauge = hours.isEmpty ? nil : place.flatMap { MeasuredRain.near($0, in: shown.gauges, now: now) }
+        if let gauge { hours[0].rain = gauge.rain }
+        if gauge != self.gauge { self.gauge = gauge }
+        if hours != self.hours { self.hours = hours }
     }
 }

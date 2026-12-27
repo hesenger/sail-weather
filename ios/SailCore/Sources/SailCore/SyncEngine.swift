@@ -35,6 +35,7 @@ public actor SyncEngine {
     private func perform(_ center: Coordinate, _ policy: NetworkPolicy) async -> SyncOutcome {
         do {
             let downloaded = try await update(center, policy)
+            try await updateGauges(center, policy)
             try await database.recordSync(at: now(), failure: nil)
             return downloaded ? .downloaded : .alreadyUpToDate
         } catch {
@@ -66,6 +67,16 @@ public actor SyncEngine {
         try Task.checkCancellation()
         try await database.replaceForecast(with: forecast)
         return true
+    }
+
+    /// An extra: without it the forecast is still complete, and the saved values stop being used by their age.
+    private func updateGauges(_ center: Coordinate, _ policy: NetworkPolicy) async throws {
+        guard let source = RainSource(for: center) else { return }
+        do {
+            let gauges = try await provider.gauges(source, policy: policy)
+            try Task.checkCancellation()
+            try await database.replaceGauges(with: gauges.filter { $0.coordinate.distance(to: center) <= MeasuredRain.keptReach })
+        } catch is SyncFailure {}
     }
 }
 

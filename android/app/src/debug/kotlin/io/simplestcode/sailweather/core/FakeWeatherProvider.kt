@@ -32,7 +32,7 @@ class FakeWeatherProvider(@Volatile var scenario: Scenario, now: () -> Instant =
     /** Empty unless a test asks for rain. */
     @Volatile var measured = emptyList<Gauge>()
 
-    override suspend fun gauges(policy: NetworkPolicy): List<Gauge> {
+    override suspend fun gauges(source: RainSource, policy: NetworkPolicy): List<Gauge> {
         if (scenario == Scenario.OFFLINE) throw SyncException(SyncFailure.OFFLINE)
         return measured
     }

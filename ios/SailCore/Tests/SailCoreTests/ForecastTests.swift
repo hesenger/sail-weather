@@ -89,32 +89,4 @@ struct ForecastTests {
         #expect(forecast.hours(at: ilhaGrande, from: now)[0].windDirection == nil)
         #expect(forecast.hours(at: ilhaGrande, from: now)[0].windSpeed == 0)
     }
-
-    @Test func outlookDescribesTheDay() async throws {
-        let morning = date("2026-12-26T11:00:00Z") // 08:00 in São Paulo
-        let outlook = Outlook(hours: try await makeForecast(now: morning).hours(at: ilhaGrande, from: morning))
-        guard case .increases(let peak, let time) = outlook.wind else { Issue.record("expected an increase"); return }
-        #expect(peak > 14)
-        #expect(time == date("2026-12-26T17:00:00Z"))
-        #expect(outlook.turn == .init(to: .southeast, at: date("2026-12-26T14:00:00Z")))
-        #expect(outlook.rain == .starts(at: date("2026-12-26T19:00:00Z")))
-    }
-
-    @Test func outlookSaysNothingWithoutData() {
-        let start = now
-        let hours = (0..<24).map { HourForecast(start: start.addingTimeInterval(Double($0) * 3600)) }
-        let outlook = Outlook(hours: hours)
-        #expect(outlook.wind == nil && outlook.turn == nil && outlook.rain == nil)
-        #expect(Outlook(hours: []).rain == nil)
-    }
-
-    @Test func outlookTurnCrossingNorthIsNotATurn() {
-        let hours = [350.0, 10, 15, 20].enumerated().map { i, direction in
-            HourForecast(start: now.addingTimeInterval(Double(i) * 3600), windSpeed: 12, windDirection: direction, rain: 1)
-        }
-        let outlook = Outlook(hours: hours)
-        #expect(outlook.turn == nil)
-        #expect(outlook.wind == .steady)
-        #expect(outlook.rain == .now(until: nil))
-    }
 }

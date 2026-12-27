@@ -31,7 +31,8 @@ class TileProvider(private val isDataSaverOn: () -> Boolean = { false }) : Weath
     override suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile =
         TileParser.tile(load(path(id, run), policy), id, run)
 
-    override suspend fun gauges(policy: NetworkPolicy): List<Gauge> = TileParser.gauges(load("rain.json", policy))
+    override suspend fun gauges(source: RainSource, policy: NetworkPolicy): List<Gauge> =
+        TileParser.gauges(load(source.file, policy))
 
     private suspend fun load(path: String, policy: NetworkPolicy): ByteArray = withContext(Dispatchers.IO) {
         if (policy == NetworkPolicy.AUTOMATIC && isDataSaverOn()) throw SyncException(SyncFailure.LOW_DATA_MODE)

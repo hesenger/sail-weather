@@ -60,4 +60,9 @@ class GaugeTest {
         assertEquals(SyncOutcome.AlreadyUpToDate, engine.sync(angra, NetworkPolicy.AUTOMATIC))
         assertEquals(listOf(later), database.readGauges())
     }
+
+    @Test fun eachCoastHasItsFile() {
+        val places = listOf(angra, Coordinate(37.8, -122.5), Coordinate(29.3, -94.7), Coordinate(41.4, -71.3), Coordinate(43.3, 5.3))
+        assertEquals(listOf(RainSource.BRAZIL, RainSource.US_WEST, RainSource.US_CENTRAL, RainSource.US_EAST, null), places.map(RainSource::of))
+    }
 }

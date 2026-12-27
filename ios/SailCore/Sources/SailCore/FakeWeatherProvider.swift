@@ -19,6 +19,9 @@ public actor FakeWeatherProvider: WeatherProvider {
     }
 
     public func set(_ scenario: Scenario) { self.scenario = scenario }
+    /// Empty unless a test asks for rain.
+    private var measured: [Gauge] = []
+    public func measure(_ gauges: [Gauge]) { measured = gauges }
     public func publishNewRun() { run += 6 * 3600 }
 
     public func latestRun(policy: NetworkPolicy) async throws -> PublishedRun {
@@ -28,6 +31,11 @@ public actor FakeWeatherProvider: WeatherProvider {
             stride(from: -52, to: -34, by: 2).map { TileID(south: south, west: $0) }
         }
         return PublishedRun(initializedAt: scenario == .stale ? run.addingTimeInterval(-24 * 3600) : run, hours: 73, tiles: Set(tiles))
+    }
+
+    public func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge] {
+        if scenario == .offline { throw SyncFailure.offline }
+        return measured
     }
 
     public func tile(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> ForecastTile {

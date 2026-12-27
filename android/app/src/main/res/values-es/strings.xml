@@ -35,7 +35,7 @@
     <string name="details_appearance">Apariencia</string>
     <string name="details_coordinates">Coordenadas</string>
     <string name="details_credits">Créditos</string>
-    <string name="details_credits_text">Pronóstico: ECMWF, de los datos abiertos de Open-Meteo.com (CC BY 4.0), recortados para esta app. Lluvia medida en Brasil: red de monitoreo del CEMADEN/MCTI. Mapa: © OpenStreetMap (ODbL), Protomaps. Dibujo del mapa: MapLibre. Letras: Archivo y Noto Sans (OFL). Iconos: Phosphor Icons (MIT).</string>
+    <string name="details_credits_text">Pronóstico: ECMWF, de los datos abiertos de Open-Meteo.com (CC BY 4.0), recortados para esta app. Lluvia medida en Brasil: red de monitoreo del CEMADEN/MCTI. Lluvia en Estados Unidos: datos de radar de la NOAA (MRMS). Mapa: © OpenStreetMap (ODbL), Protomaps. Dibujo del mapa: MapLibre. Letras: Archivo y Noto Sans (OFL). Iconos: Phosphor Icons (MIT).</string>
     <string name="details_display">Pantalla</string>
     <string name="details_downloaded">Descargado</string>
     <string name="details_error">Error</string>
@@ -55,6 +55,7 @@
     <string name="details_privacy_text">Sin cuenta, anuncios ni estadísticas de uso. Tu posición exacta nunca sale del dispositivo: la app descarga el pronóstico de toda la región que te rodea.</string>
     <string name="details_rain_forecast">pronóstico</string>
     <string name="details_rain_measured">medida a %1$s MN, %2$s</string>
+    <string name="details_rain_radar">radar, %1$s</string>
     <string name="details_rain_now">Lluvia ahora</string>
     <string name="details_run_age">Edad del pronóstico</string>
     <string name="details_run_time">Corrida del modelo</string>

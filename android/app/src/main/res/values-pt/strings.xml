@@ -35,7 +35,7 @@
     <string name="details_appearance">Aparência</string>
     <string name="details_coordinates">Coordenadas</string>
     <string name="details_credits">Créditos</string>
-    <string name="details_credits_text">Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0), recortados para este app. Chuva medida no Brasil: rede de monitoramento do CEMADEN/MCTI. Mapa: © OpenStreetMap (ODbL), Protomaps. Desenho do mapa: MapLibre. Letras: Archivo e Noto Sans (OFL). Ícones: Phosphor Icons (MIT).</string>
+    <string name="details_credits_text">Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0), recortados para este app. Chuva medida no Brasil: rede de monitoramento do CEMADEN/MCTI. Chuva nos Estados Unidos: dados de radar da NOAA (MRMS). Mapa: © OpenStreetMap (ODbL), Protomaps. Desenho do mapa: MapLibre. Letras: Archivo e Noto Sans (OFL). Ícones: Phosphor Icons (MIT).</string>
     <string name="details_display">Tela</string>
     <string name="details_downloaded">Baixado em</string>
     <string name="details_error">Erro</string>
@@ -55,6 +55,7 @@
     <string name="details_privacy_text">Sem conta, anúncios ou estatísticas de uso. Sua posição exata nunca sai do aparelho: o app baixa a previsão de toda a região em volta.</string>
     <string name="details_rain_forecast">previsão</string>
     <string name="details_rain_measured">medida a %1$s MN, %2$s</string>
+    <string name="details_rain_radar">radar, %1$s</string>
     <string name="details_rain_now">Chuva agora</string>
     <string name="details_run_age">Idade da previsão</string>
     <string name="details_run_time">Rodada do modelo</string>

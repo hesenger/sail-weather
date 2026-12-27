@@ -73,9 +73,9 @@ class SyncEngine(
 
     /** An extra: without it the forecast is still complete, and the saved values stop being used by their age. */
     private suspend fun updateGauges(center: Coordinate, policy: NetworkPolicy) {
-        if (!MeasuredRain.covers(center)) return
+        val source = RainSource.of(center) ?: return
         try {
-            database.replaceGauges(provider.gauges(policy).filter { it.coordinate.distanceTo(center) <= MeasuredRain.KEPT_REACH })
+            database.replaceGauges(provider.gauges(source, policy).filter { it.coordinate.distanceTo(center) <= MeasuredRain.KEPT_REACH })
         } catch (_: SyncException) {
         }
     }

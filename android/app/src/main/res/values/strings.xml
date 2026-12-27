@@ -35,7 +35,7 @@
     <string name="details_appearance">Appearance</string>
     <string name="details_coordinates">Coordinates</string>
     <string name="details_credits">Credits</string>
-    <string name="details_credits_text">Forecast: ECMWF, from the Open-Meteo.com open data (CC BY 4.0), cut out for this app. Measured rain in Brazil: monitoring network of CEMADEN/MCTI. Map: © OpenStreetMap (ODbL), Protomaps. Map drawing: MapLibre. Fonts: Archivo and Noto Sans (OFL). Icons: Phosphor Icons (MIT).</string>
+    <string name="details_credits_text">Forecast: ECMWF, from the Open-Meteo.com open data (CC BY 4.0), cut out for this app. Measured rain in Brazil: monitoring network of CEMADEN/MCTI. Rain in the United States: radar data of NOAA (MRMS). Map: © OpenStreetMap (ODbL), Protomaps. Map drawing: MapLibre. Fonts: Archivo and Noto Sans (OFL). Icons: Phosphor Icons (MIT).</string>
     <string name="details_display">Display</string>
     <string name="details_downloaded">Downloaded</string>
     <string name="details_error">Error</string>
@@ -55,6 +55,7 @@
     <string name="details_privacy_text">No account, ads or analytics. Your exact position never leaves the device: the app downloads the forecast of the whole region around you.</string>
     <string name="details_rain_forecast">forecast</string>
     <string name="details_rain_measured">measured %1$s NM away, %2$s</string>
+    <string name="details_rain_radar">radar, %1$s</string>
     <string name="details_rain_now">Rain now</string>
     <string name="details_run_age">Forecast age</string>
     <string name="details_run_time">Model run</string>

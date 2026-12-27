@@ -32,7 +32,7 @@ extension SyncStatus {
     }
 }
 
-/// Two ages beside the summary: the last complete sync and the forecast run. Opens the details.
+/// Two ages beside the rain and the waves: the last complete sync and the forecast run. Opens the details.
 struct SyncBadge: View {
     @Environment(AppModel.self) private var model
     let action: () -> Void
@@ -49,7 +49,7 @@ struct SyncBadge: View {
             }
             .label()
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.6)
             .frame(minWidth: 60, minHeight: 48, alignment: .leading)
             .contentShape(.rect)
         }
@@ -119,6 +119,7 @@ struct SyncDetailsView: View {
                         row("details.runTime", time(forecast.run))
                         row("details.runAge", Text(verbatim: Format.age(forecast.run, now: model.now)))
                         row("details.downloaded", time(forecast.downloadedAt))
+                        row("details.rainNow", rainSource).accessibilityIdentifier("rain-source")
                     }
                 }
                 Section("details.place") {
@@ -166,6 +167,13 @@ struct SyncDetailsView: View {
                 }
             }
         }
+    }
+
+    private var rainSource: Text {
+        guard let gauge = model.gauge, let place = model.place else { return Text("details.rainForecast") }
+        let time = Format.dateTime(gauge.measuredAt, now: model.now)
+        if RainSource(for: gauge.coordinate)?.isRadar == true { return Text("details.rainRadar \(time)") }
+        return Text("details.rainMeasured \(Format.miles(gauge.coordinate.distance(to: place))) \(time)")
     }
 
     private func row(_ title: LocalizedStringKey, _ value: Text) -> some View {

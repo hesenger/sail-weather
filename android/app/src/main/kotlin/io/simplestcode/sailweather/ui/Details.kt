@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -74,13 +74,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import io.simplestcode.sailweather.Appearance
 import io.simplestcode.sailweather.AppModel
+import io.simplestcode.sailweather.Appearance
 import io.simplestcode.sailweather.Language
 import io.simplestcode.sailweather.LocationSource
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.Settings
 import io.simplestcode.sailweather.core.Coordinate
+import io.simplestcode.sailweather.core.RainSource
 import io.simplestcode.sailweather.core.SyncStatus
 import java.time.Duration
 import java.time.Instant
@@ -241,6 +242,7 @@ private fun Details(model: AppModel, settings: Settings, showLicenses: () -> Uni
                 Line(
                     R.string.details_rain_now,
                     if (gauge == null || place == null) texts[R.string.details_rain_forecast]
+                    else if (RainSource.of(gauge.coordinate)?.isRadar == true) texts[R.string.details_rain_radar, time(gauge.measuredAt)]
                     else texts[R.string.details_rain_measured, texts.miles(gauge.coordinate.distanceTo(place)), time(gauge.measuredAt)],
                     Modifier.testTag("rain-source"),
                 )

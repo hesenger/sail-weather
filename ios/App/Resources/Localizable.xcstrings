@@ -720,19 +720,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast: ECMWF, from the Open-Meteo.com open data (CC BY 4.0), cut out for this app. Map: © OpenStreetMap (ODbL), Protomaps. Map drawing: MapLibre. Fonts: Archivo and Noto Sans (OFL). Icons: Phosphor Icons (MIT)."
+            "value": "Forecast: ECMWF, from the Open-Meteo.com open data (CC BY 4.0), cut out for this app. Measured rain in Brazil: monitoring network of CEMADEN/MCTI. Rain in the United States: radar data of NOAA (MRMS). Map: © OpenStreetMap (ODbL), Protomaps. Map drawing: MapLibre. Fonts: Archivo and Noto Sans (OFL). Icons: Phosphor Icons (MIT)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pronóstico: ECMWF, de los datos abiertos de Open-Meteo.com (CC BY 4.0), recortados para esta app. Mapa: © OpenStreetMap (ODbL), Protomaps. Dibujo del mapa: MapLibre. Letras: Archivo y Noto Sans (OFL). Iconos: Phosphor Icons (MIT)."
+            "value": "Pronóstico: ECMWF, de los datos abiertos de Open-Meteo.com (CC BY 4.0), recortados para esta app. Lluvia medida en Brasil: red de monitoreo del CEMADEN/MCTI. Lluvia en Estados Unidos: datos de radar de la NOAA (MRMS). Mapa: © OpenStreetMap (ODbL), Protomaps. Dibujo del mapa: MapLibre. Letras: Archivo y Noto Sans (OFL). Iconos: Phosphor Icons (MIT)."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0), recortados para este app. Mapa: © OpenStreetMap (ODbL), Protomaps. Desenho do mapa: MapLibre. Letras: Archivo e Noto Sans (OFL). Ícones: Phosphor Icons (MIT)."
+            "value": "Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0), recortados para este app. Chuva medida no Brasil: rede de monitoramento do CEMADEN/MCTI. Chuva nos Estados Unidos: dados de radar da NOAA (MRMS). Mapa: © OpenStreetMap (ODbL), Protomaps. Desenho do mapa: MapLibre. Letras: Archivo e Noto Sans (OFL). Ícones: Phosphor Icons (MIT)."
           }
         }
       }
@@ -1124,6 +1124,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem conta, anúncios ou estatísticas de uso. Sua posição exata nunca sai do aparelho: o app baixa a previsão de toda a região em volta."
+          }
+        }
+      }
+    },
+    "details.rainForecast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "forecast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pronóstico"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "previsão"
+          }
+        }
+      }
+    },
+    "details.rainMeasured %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "measured %1$@ NM away, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medida a %1$@ MN, %2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medida a %1$@ MN, %2$@"
+          }
+        }
+      }
+    },
+    "details.rainNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia ahora"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuva agora"
+          }
+        }
+      }
+    },
+    "details.rainRadar %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "radar, %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "radar, %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "radar, %@"
           }
         }
       }
@@ -1962,19 +2054,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain in 1 h"
+            "value": "Rain"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lluvia en 1 h"
+            "value": "Lluvia"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chuva em 1 h"
+            "value": "Chuva"
           }
         }
       }
@@ -2021,213 +2113,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vento (nós)"
-          }
-        }
-      }
-    },
-    "outlook.rain.none %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No rain for %lld h"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin lluvia por %lld h"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem chuva por %lld h"
-          }
-        }
-      }
-    },
-    "outlook.rain.now": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rain for over 24 h"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lluvia por más de 24 h"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuva por mais de 24 h"
-          }
-        }
-      }
-    },
-    "outlook.rain.starts %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rain from %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lluvia desde las %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuva a partir das %@"
-          }
-        }
-      }
-    },
-    "outlook.rain.until %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rain until %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lluvia hasta las %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuva até as %@"
-          }
-        }
-      }
-    },
-    "outlook.wind.calms %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Almost calm at %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Casi calma a las %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quase calmo às %@"
-          }
-        }
-      }
-    },
-    "outlook.wind.decreases %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Down to %1$@ kn at %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Baja a %1$@ nudos a las %2$@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cai para %1$@ nós às %2$@"
-          }
-        }
-      }
-    },
-    "outlook.wind.increases %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up to %1$@ kn at %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sube a %1$@ nudos a las %2$@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sobe para %1$@ nós às %2$@"
-          }
-        }
-      }
-    },
-    "outlook.wind.steady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steady for 12 h"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estable por 12 h"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estável por 12 h"
-          }
-        }
-      }
-    },
-    "outlook.wind.turns %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turns %1$@ at %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rola al %1$@ a las %2$@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vira %1$@ às %2$@"
           }
         }
       }

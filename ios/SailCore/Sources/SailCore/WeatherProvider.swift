@@ -78,6 +78,8 @@ public enum NetworkPolicy: Sendable {
 public protocol WeatherProvider: Sendable {
     func latestRun(policy: NetworkPolicy) async throws -> PublishedRun
     func tile(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> ForecastTile
+    /// Rain measured now along a whole coast.
+    func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge]
 }
 
 public enum SyncFailure: String, Error, Equatable, Sendable, Codable {

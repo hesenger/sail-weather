@@ -7,6 +7,7 @@ final class SavedPlace {
     var coordinate: Coordinate?
     private(set) var forecast: AreaForecast?
     private(set) var syncState = SyncState()
+    private(set) var gauges: [Gauge] = []
     private(set) var isSyncing = false
 
     @ObservationIgnored let database: AppDatabase
@@ -23,6 +24,7 @@ final class SavedPlace {
         observations = [
             database.observeForecast { [weak self] in self?.forecast = $0; onChange() },
             database.observeSyncState { [weak self] in self?.syncState = $0; onChange() },
+            database.observeGauges { [weak self] in self?.gauges = $0; onChange() },
         ]
     }
 

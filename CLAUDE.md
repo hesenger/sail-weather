@@ -49,7 +49,7 @@ Cada etapa mede essas metas e informa o resultado. Etapa que não cumpre a meta 
 
 ## O que o app mostra
 
-- **Agora:** vento, rajada, direção, chuva e ondas na minha posição, em números grandes e com uma frase simples. Exemplo: "Leste, 12 nós, rajadas de 18. Aumenta até as 15h. Chuva a partir das 17h."
+- **Agora:** vento, rajada, direção, chuva e ondas na minha posição, em números grandes. Uma linha com 3 blocos: chuva, ondas e estado da sincronização. A chuva da hora atual é a medida, onde existe (pluviômetros do CEMADEN no Brasil, radares da NOAA nos EUA); as outras horas são previsão. Sem frases nem avisos sobre isso na tela principal: a origem aparece em Ajustes e detalhes.
 - **Próximas horas:** linha do tempo de hora em hora, com destaque para mudanças: vento subindo ou virando, chuva chegando, onda crescendo.
 - **Mapa da região:** cerca de 50 milhas náuticas para cada lado do GPS. Uma camada por vez: vento, chuva ou ondas. Um controle deslizante de horário mostra a evolução. Vento com setas e cores.
 - **Tocar e segurar no mapa:** mostra a previsão daquele ponto, com a distância até o barco sempre ao lado dos números. O X ou o botão do GPS volta ao barco. O ponto fica salvo ao fechar o app. Sem favoritos, por decisão do dono do projeto.
@@ -128,7 +128,7 @@ Mapa base (arquivo incluído no app) -> MapLibre
 
 ### Sincronização
 
-1. Sincronizar ao abrir, ao voltar ao app, quando a internet retornar e a cada 60 minutos em uso. Em segundo plano, `BGAppRefreshTask`, sem horário garantido.
+1. Sincronizar ao abrir, ao voltar ao app, quando a internet retornar e a cada 30 minutos em uso. Em segundo plano, `BGAppRefreshTask`, sem horário garantido.
 2. Ler o `index.json`. Se não há rodada nova e a área ainda serve, registrar a verificação e não baixar a previsão.
 3. Havendo rodada nova, baixar os blocos em paralelo, validar e trocar em uma única transação.
 4. Um `actor` garante uma sincronização por vez. Falha mantém os dados e agenda nova tentativa com espera progressiva.

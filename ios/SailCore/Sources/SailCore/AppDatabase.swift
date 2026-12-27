@@ -125,6 +125,11 @@ public final class AppDatabase: Sendable {
                 );
                 """)
         }
+        migrator.registerMigration("v3") { db in
+            try db.execute(sql: """
+                CREATE TABLE gauge (latitude REAL NOT NULL, longitude REAL NOT NULL, rain REAL NOT NULL, measured_at INTEGER NOT NULL)
+                """)
+        }
         return migrator
     }
 
@@ -170,6 +175,27 @@ public final class AppDatabase: Sendable {
             grid: ForecastGrid(center: Coordinate(latitude: area["center_latitude"], longitude: area["center_longitude"]), side: area["side"]),
             run: run, downloadedAt: Date(epoch: area["downloaded_at"]),
             times: (0..<hours).map { run.addingTimeInterval(Double($0) * 3600) }, wind: wind, waves: waves)
+    }
+
+    // MARK: - Measured rain
+
+    func replaceGauges(with gauges: [Gauge]) async throws {
+        try await writer.write { db in
+            try db.execute(sql: "DELETE FROM gauge")
+            let row = try db.makeStatement(sql: "INSERT INTO gauge VALUES (?, ?, ?, ?)")
+            for gauge in gauges {
+                try row.execute(arguments: [gauge.coordinate.latitude, gauge.coordinate.longitude, gauge.rain, gauge.measuredAt.epoch])
+            }
+        }
+    }
+
+    func gauges() async throws -> [Gauge] { try await writer.read(Self.fetchGauges) }
+
+    static func fetchGauges(_ db: Database) throws -> [Gauge] {
+        try Row.fetchAll(db, sql: "SELECT * FROM gauge ORDER BY rowid").map {
+            Gauge(coordinate: Coordinate(latitude: $0["latitude"], longitude: $0["longitude"]), rain: $0["rain"],
+                  measuredAt: Date(epoch: $0["measured_at"]))
+        }
     }
 
     // MARK: - Sync state
@@ -238,6 +264,11 @@ public final class AppDatabase: Sendable {
     @MainActor
     public func observeSyncState(_ onChange: @escaping @MainActor (SyncState) -> Void) -> Observation {
         observe(ValueObservation.trackingConstantRegion(Self.fetchSyncState), onChange)
+    }
+
+    @MainActor
+    public func observeGauges(_ onChange: @escaping @MainActor ([Gauge]) -> Void) -> Observation {
+        observe(ValueObservation.trackingConstantRegion(Self.fetchGauges), onChange)
     }
 
     @MainActor

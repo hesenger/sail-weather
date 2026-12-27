@@ -82,8 +82,8 @@ interface WeatherProvider {
     suspend fun latestRun(policy: NetworkPolicy): PublishedRun
     suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile
 
-    /** Rain measured now, wherever there are gauges. */
-    suspend fun gauges(policy: NetworkPolicy): List<Gauge>
+    /** Rain measured now along a whole coast. */
+    suspend fun gauges(source: RainSource, policy: NetworkPolicy): List<Gauge>
 }
 
 enum class SyncFailure {

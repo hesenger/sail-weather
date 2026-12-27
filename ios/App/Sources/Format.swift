@@ -108,32 +108,3 @@ extension CompassPoint {
         }
     }
 }
-
-@MainActor
-extension Outlook {
-    /// One short sentence for each thing that matters.
-    /// One short line each. Everything is less than 24 h ahead, so the hour alone says when.
-    var sentences: [String] {
-        func at(_ date: Date) -> String { Format.hour(date) }
-        var list: [String] = []
-        switch wind {
-        case .increases(let speed, let date):
-            list.append(tr("outlook.wind.increases \(Format.knots(speed)) \(at(date))"))
-        case .decreases(let speed, let date) where speed < 1.5:
-            list.append(tr("outlook.wind.calms \(at(date))"))
-        case .decreases(let speed, let date):
-            list.append(tr("outlook.wind.decreases \(Format.knots(speed)) \(at(date))"))
-        case .steady: list.append(tr("outlook.wind.steady"))
-        case nil: break
-        }
-        if let turn { list.append(tr("outlook.wind.turns \(turn.to.name) \(at(turn.at))")) }
-        switch rain {
-        case .now(let until?): list.append(tr("outlook.rain.until \(at(until))"))
-        case .now(nil): list.append(tr("outlook.rain.now"))
-        case .starts(let date): list.append(tr("outlook.rain.starts \(at(date))"))
-        case Rain.none?: list.append(tr("outlook.rain.none \(rainHours)"))
-        case nil: break
-        }
-        return list
-    }
-}
