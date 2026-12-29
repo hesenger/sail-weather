@@ -50,7 +50,8 @@ type radarGrid struct {
 	decimal       float64
 }
 
-// parseRadar reads the only form of GRIB2 that MRMS uses: one field on a regular grid, packed as a PNG of 16 bits.
+// parseRadar reads the only form of GRIB2 that MRMS uses: one field on a regular grid, packed as a gray PNG
+// of 16 bits, or of 8 bits while no point has more than 22.5 mm.
 func parseRadar(b []byte) (*radarGrid, error) {
 	bad := func(what string) (*radarGrid, error) { return nil, fmt.Errorf("radar: unexpected %s", what) }
 	if len(b) < 16 || string(b[:4]) != "GRIB" || b[7] != 2 {
@@ -98,7 +99,7 @@ func parseRadar(b []byte) (*radarGrid, error) {
 				return bad("spacing")
 			}
 		case 5:
-			if n < 21 || u16(s[9:]) != 41 || s[19] != 16 {
+			if n < 21 || u16(s[9:]) != 41 || s[19] != 8 && s[19] != 16 {
 				return bad("packing")
 			}
 			g.reference = float64(math.Float32frombits(u32(s[11:])))
@@ -112,11 +113,17 @@ func parseRadar(b []byte) (*radarGrid, error) {
 			if err != nil {
 				return nil, fmt.Errorf("radar: %w", err)
 			}
-			gray, ok := picture.(*image.Gray16)
-			if !ok {
+			switch gray := picture.(type) {
+			case *image.Gray16:
+				g.values = gray
+			case *image.Gray:
+				g.values = image.NewGray16(gray.Rect)
+				for i, v := range gray.Pix {
+					g.values.Pix[2*i+1] = v
+				}
+			default:
 				return bad("picture")
 			}
-			g.values = gray
 		default:
 			continue
 		}
