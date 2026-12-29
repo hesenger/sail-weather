@@ -4,8 +4,9 @@ import XCTest
 /// which also sets the language of the simulator: the status bar of the iPad shows the date and the name of the app.
 @MainActor
 final class StoreScreenshots: XCTestCase {
-    private static let places = ["en": ("en_US", "25.7,-80.1", "Sail Weather"), "es": ("es_ES", "39.5,2.5", "Vela y Tiempo"),
-                                 "pt-BR": ("pt_BR", "-22.78,-41.85", "Vela e Tempo")]
+    /// Places where the real forecast had all three wind colors in the next hours. Choose again before new pictures.
+    private static let places = ["en": ("en_US", "41.2,-72.9", "Sail Weather"), "es": ("es_ES", "42.6,3.2", "Vela y Tiempo"),
+                                 "pt-BR": ("pt_BR", "-23.0,-43.7", "Vela e Tempo")]
     private var language = ""
 
     override func setUp() async throws {
@@ -27,8 +28,11 @@ final class StoreScreenshots: XCTestCase {
             capture("\(language)-\(appearance)", of: app)
             let handle = app.descendants(matching: .any)["panel-handle"]
             if handle.exists, appearance == "light" {
+                let closed = app.staticTexts["wind-now"].frame.minY
                 let grip = handle.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
                 grip.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.08)))
+                Thread.sleep(forTimeInterval: 1)
+                XCTAssertLessThan(app.staticTexts["wind-now"].frame.minY, closed - 100, "The panel did not open")
                 capture("\(language)-hours", of: app)
             }
             app.terminate()
@@ -45,16 +49,22 @@ final class StoreScreenshots: XCTestCase {
         Thread.sleep(forTimeInterval: 3) // Otherwise it returns to the place of the last time.
         maps.open(URL(string: "maps://?ll=\(place)&z=10")!)
         Thread.sleep(forTimeInterval: 6)
+        SideBySideTests.shrink(maps)
         let app = XCUIApplication()
         app.launchArguments = arguments(place, "light")
         app.launch()
         XCTAssertTrue(app.staticTexts["wind-now"].waitForExistence(timeout: 20))
         SideBySideTests.split(app)
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 620)
+        XCTAssertLessThan(maps.windows.firstMatch.frame.width, 620, "Maps is not beside the app")
         // The list of places covers half of the map.
         let window = maps.windows.firstMatch
-        window.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.49))
-            .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.97)))
+        let search = maps.searchFields.firstMatch
+        for _ in 0..<3 where !search.exists || search.frame.midY < window.frame.maxY * 0.85 {
+            window.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.49))
+                .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.97)))
+            Thread.sleep(forTimeInterval: 1)
+        }
         capture("\(language)-maps", of: app)
     }
 

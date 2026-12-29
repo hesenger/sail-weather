@@ -5,7 +5,7 @@ Alguns dos melhores modelos de tempo do mundo são de instituições públicas, 
 
 FÁCIL DE LER NO CONVÉS
 • Números grandes para vento e rajada, com cor conforme a força
-• Linhas curtas para o que muda: quando o vento sobe, quando vira, quando chove
+• Chuva medida agora, por pluviômetros no Brasil e radares nos Estados Unidos, e a previsão das próximas horas
 • Vento, rajada, direção, chuva, altura e período das ondas, hora a hora
 • Tela clara e de alto contraste para o sol, e escura para a noite
 
@@ -27,4 +27,4 @@ Costas do Brasil, dos Estados Unidos (sem Alasca e Havaí) e da Europa. Nós, me
 CONHEÇA OS LIMITES
 Previsão é estimativa, e o mar pode estar diferente, principalmente em baías pequenas e águas abrigadas. O app ajuda você a decidir, mas não pode dizer que é seguro sair. Consulte também os avisos oficiais.
 
-Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0). Mapa: © colaboradores do OpenStreetMap (ODbL).
+Previsão: ECMWF, pelos dados abertos da Open-Meteo.com (CC BY 4.0). Chuva medida: CEMADEN/MCTI (Brasil) e NOAA (Estados Unidos). Mapa: © colaboradores do OpenStreetMap (ODbL).

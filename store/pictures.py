@@ -46,8 +46,13 @@ img{{width:{picture}px;display:block;border-radius:{CORNERS[device]} 0 0}}</styl
     with tempfile.TemporaryDirectory() as work:
         page, shotfile = pathlib.Path(work, "p.html"), pathlib.Path(work, "p.png")
         page.write_text(html)
-        subprocess.run([chrome, "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1", f"--user-data-dir={work}/profile",
-                        f"--window-size={width},{height}", f"--screenshot={shotfile}", page.as_uri()], check=True, capture_output=True, timeout=60)
+        command = [chrome, "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1", f"--user-data-dir={work}/profile",
+                   f"--window-size={width},{height}", f"--screenshot={shotfile}", page.as_uri()]
+        for attempt in range(3):  # Chrome sometimes stops when the machine is busy.
+            if subprocess.run(command, capture_output=True, timeout=60).returncode == 0 and shotfile.exists():
+                break
+        else:
+            sys.exit(f"Chrome failed: {device} {language} {shot}")
         for name, (w, h) in targets.items():
             target = out / language / name / f"{ORDER[shot]}-{shot}.png"
             target.parent.mkdir(parents=True, exist_ok=True)

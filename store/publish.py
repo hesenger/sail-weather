@@ -29,7 +29,7 @@ LOCALES = {"en": "en-US", "pt-BR": "pt-BR", "es": "es-ES"}
 DISPLAYS = {"iphone-large": "APP_IPHONE_67", "iphone-medium": "APP_IPHONE_61", "ipad-13": "APP_IPAD_PRO_3GEN_129"}
 INFO_FIELDS = {"name": "name", "subtitle": "subtitle", "privacyPolicyUrl": "privacy_url"}
 PAGE_FIELDS = {"description": "description", "keywords": "keywords", "promotionalText": "promotional_text",
-               "supportUrl": "support_url", "marketingUrl": "marketing_url"}
+               "supportUrl": "support_url", "marketingUrl": "marketing_url", "whatsNew": "whats_new"}
 root = pathlib.Path(__file__).resolve().parent
 
 

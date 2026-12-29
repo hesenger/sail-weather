@@ -11,7 +11,7 @@ app=io.simplestcode.sailweather
 demo() { "$adb" shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 status_bar() { # show or hide the signal
   demo enter
-  demo clock -e hhmm 0941
+  demo clock -e hhmm "$(date +%H41)"
   demo notifications -e visible false
   demo battery -e level 100 -e plugged false
   demo network -e wifi "$1" -e level 4 -e fully true
@@ -23,11 +23,18 @@ open() {
 }
 capture() { "$adb" exec-out screencap -p > "../store/raw/android-$language-$1.png"; }
 
+"$adb" shell input keyevent KEYCODE_WAKEUP
+"$adb" shell wm dismiss-keyguard
+"$adb" shell dumpsys window | grep -q isKeyguardShowing=false || { echo "unlock the emulator first"; exit 1; }
 "$adb" shell settings put global sysui_demo_allowed 1
-trap 'demo exit; "$adb" shell settings delete global sysui_demo_allowed > /dev/null' EXIT
+old_clock="$("$adb" shell settings get system time_12_24 | tr -d '\r')"
+trap 'demo exit; "$adb" shell settings delete global sysui_demo_allowed > /dev/null
+  if [ "$old_clock" = null ]; then "$adb" shell settings delete system time_12_24 > /dev/null; else "$adb" shell settings put system time_12_24 "$old_clock"; fi' EXIT
 status_bar show
 for language in "$@"; do
-  case "$language" in en) place=25.7,-80.1 ;; es) place=39.5,2.5 ;; pt-BR) place=-22.78,-41.85 ;; *) echo "unknown language $language"; exit 1 ;; esac
+  case "$language" in en) place=41.2,-72.9 ;; es) place=42.6,3.2 ;; pt-BR) place=-23.0,-43.7 ;; *) echo "unknown language $language"; exit 1 ;; esac
+  "$adb" shell settings put system time_12_24 "$([ "$language" = en ] && echo 12 || echo 24)"
+  status_bar show
   open --es appearance light
   sleep 7
   "$adb" shell input tap 980 674 # Closes the tip about touch and hold.
@@ -37,7 +44,7 @@ for language in "$@"; do
   sleep 2
   capture hours
   open --es appearance dark
-  sleep 4
+  sleep 8
   capture dark
   status_bar hide
   open --es appearance light --es fakeWeather offline

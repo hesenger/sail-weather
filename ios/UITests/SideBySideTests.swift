@@ -9,6 +9,7 @@ final class SideBySideTests: XCTestCase {
         let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
         maps.launch()
         Thread.sleep(forTimeInterval: 3)
+        Self.shrink(maps)
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-databaseName", "side-\(UUID().uuidString).sqlite",
                                "-fakePosition", "-23.1,-44.25", "-fakeWeather", "ok"]
@@ -22,16 +23,10 @@ final class SideBySideTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["wind-now"].isHittable)
     }
 
-    /// Tiles the app on the right half and the app opened before it on the left.
+    /// Tiles the app on one half and the app opened before it on the other. Holding the window buttons opens the menu.
     static func split(_ app: XCUIApplication) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        // A full screen window hides its buttons, so shrink it first. Holding the buttons opens the tiling menu.
-        let screen = springboard.coordinate(withNormalizedOffset: .zero), full = app.windows.firstMatch.frame
-        if full.width > 1100 {
-            screen.withOffset(.init(dx: full.maxX - 6, dy: full.maxY - 6))
-                .press(forDuration: 0.3, thenDragTo: screen.withOffset(.init(dx: 800, dy: 815)))
-            Thread.sleep(forTimeInterval: 1)
-        }
+        shrink(app)
         app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(.init(dx: 40, dy: 50)).press(forDuration: 1.5)
         // The menu is in the language of the system.
         let names = ["Left and Right", "Left & Right", "Izquierda y derecha", "Esquerda e Direita"]
@@ -39,6 +34,16 @@ final class SideBySideTests: XCTestCase {
         XCTAssertTrue(split.waitForExistence(timeout: 5), "Menu: \(springboard.buttons.allElementsBoundByIndex.map(\.label))")
         split.tap()
         Thread.sleep(forTimeInterval: 4)
+    }
+
+    /// A full screen window hides its buttons, and stays out when another app is tiled.
+    static func shrink(_ app: XCUIApplication) {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+        let full = app.windows.firstMatch.frame
+        guard full.width > 1100 else { return }
+        screen.withOffset(.init(dx: full.maxX - 6, dy: full.maxY - 6))
+            .press(forDuration: 0.3, thenDragTo: screen.withOffset(.init(dx: 800, dy: 815)))
+        Thread.sleep(forTimeInterval: 1)
     }
 
     private func capture(_ name: String) {

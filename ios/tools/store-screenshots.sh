@@ -53,7 +53,7 @@ run() ( # simulator, name, languages... In a subshell, so the original language 
     speak "$id" "$locale" "$language"
     # Removes only this app, so the iPad window starts at full size.
     xcrun simctl uninstall "$id" io.simplestcode.sailweather
-    xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ""
+    xcrun simctl status_bar "$id" override --time "$(date +%-H:41)" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ""
     shoot "$work/$name-$language" testCapture testNameUnderTheIcon
     # Beside Maps comes after the others: the window keeps its half of the screen.
     [ "$name" = iphone ] || shoot "$work/$name-$language-maps" testBesideMaps

@@ -5,7 +5,7 @@ Some of the best weather models in the world are run by public institutions, and
 
 EASY TO READ ON DECK
 • Big numbers for wind and gust, colored by strength
-• Short lines for what changes: when the wind rises, when it turns, when it rains
+• Rain measured now, by rain gauges in Brazil and weather radars in the United States, and the forecast for the next hours
 • Wind, gust, direction, rain, wave height and period, hour by hour
 • Bright, high contrast screen for the sun and a dark one for the night
 
@@ -27,4 +27,4 @@ Coasts of Brazil, the United States (without Alaska and Hawaii) and Europe. Knot
 KNOW THE LIMITS
 A forecast is an estimate, and the sea can be different, mainly in small bays and sheltered water. The app helps you decide, but it cannot tell you that it is safe to go. Check the official warnings too.
 
-Forecast: ECMWF, from the open data of Open-Meteo.com (CC BY 4.0). Map: © OpenStreetMap contributors (ODbL).
+Forecast: ECMWF, from the open data of Open-Meteo.com (CC BY 4.0). Measured rain: CEMADEN/MCTI (Brazil) and NOAA (United States). Map: © OpenStreetMap contributors (ODbL).
