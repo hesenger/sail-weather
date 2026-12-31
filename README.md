@@ -2,7 +2,7 @@
 
 Is this weekend good for sailing? Wind, rain and waves around your boat, on iPhone, iPad and Android. Free, no ads, no account, and nothing about you is collected.
 
-[Site](https://simplestcode.io/sail-weather/) · [Privacy](https://simplestcode.io/sail-weather/privacy/) · Coming soon to the App Store
+[Site](https://simplestcode.io/sail-weather/) · [Privacy](https://simplestcode.io/sail-weather/privacy/) · [App Store](https://apps.apple.com/app/id6852300001) · [Google Play](https://play.google.com/store/apps/details?id=io.simplestcode.sailweather)
 
 <p>
   <img src="store/screenshots/en/iphone-medium/1-light.png" width="240" alt="Wind and gust now, with the boat on the map">
@@ -39,9 +39,9 @@ The server never learns the position of the boat, only which regions were asked 
 |---|---|---|---|
 | Open-Meteo open data on AWS | Source of the forecast | Public | Reads each run once |
 | GitHub Actions | Runs the capture | Free for public repositories | Less than 1 minute per check |
-| Cloudflare Workers | Starts the capture and receives the files | 100,000 requests a day | About 1,700 a day |
+| Cloudflare Workers | Starts the capture and receives the files | 100,000 requests a day | About 2,400 a day |
 | Cloudflare R2 storage | Keeps 4 days of runs | 10 GB | About 0.6 GB |
-| Cloudflare R2 writes | | 1 million a month | About 50,000 |
+| Cloudflare R2 writes | | 1 million a month | About 70,000 |
 | Cloudflare R2 reads | Serves the app | 10 million a month | 1 per check, and the files that are not in the cache. Traffic is free |
 
 Free does not mean slow or fragile here:
@@ -61,7 +61,7 @@ The number of users changes only the last line. What does cost money is the doma
 | [`data/`](data) | Go program that captures and cuts the forecast |
 | [`worker/`](worker) | Cloudflare Worker that starts the capture and receives the files |
 | [`shared/`](shared) | [Format of the forecast files](shared/forecast-format.md), offline map and test files, for any app |
-| [`store/`](store) | Texts and pictures of the App Store |
+| [`store/`](store) | Texts and pictures of the App Store and Google Play |
 
 ## Running
 
