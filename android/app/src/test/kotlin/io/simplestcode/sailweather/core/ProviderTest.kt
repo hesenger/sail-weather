@@ -127,6 +127,7 @@ class ProviderTest {
             assertNotNull(hour.windGust)
             assertNotNull(hour.rain)
             assertNotNull(hour.waveHeight)
+            assertNotNull(hour.temperature)
             println("LIVE $name $hour")
             database.close()
         }

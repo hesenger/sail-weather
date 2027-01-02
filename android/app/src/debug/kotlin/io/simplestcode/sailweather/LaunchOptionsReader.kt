@@ -21,5 +21,6 @@ fun launchOptions(intent: Intent): LaunchOptions {
         isOffline = scenario == FakeWeatherProvider.Scenario.OFFLINE,
         appearance = intent.getStringExtra("appearance")?.let { name -> Appearance.entries.firstOrNull { it.key == name } },
         language = intent.getStringExtra("language")?.let { tag -> Language.entries.firstOrNull { it.tag == tag } },
+        temperatureUnit = intent.getStringExtra("temperatureUnit")?.let { name -> TemperatureUnit.entries.firstOrNull { it.key == name } },
     )
 }

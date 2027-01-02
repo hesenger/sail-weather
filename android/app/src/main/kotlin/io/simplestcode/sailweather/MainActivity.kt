@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         val options = launchOptions(intent)
         options.appearance?.let { app.settings.appearance = it }
         options.language?.let { app.settings.chooseLanguage(it) }
+        options.temperatureUnit?.let { app.settings.temperatureUnit = it }
         model = app.model(options)
         setContent {
             val isDark = when (app.settings.appearance) {

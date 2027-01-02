@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class StoreScreenshots: XCTestCase {
     /// Places where the real forecast had all three wind colors in the next hours. Choose again before new pictures.
-    private static let places = ["en": ("en_US", "41.2,-72.9", "Sail Weather"), "es": ("es_ES", "42.6,3.2", "Vela y Tiempo"),
-                                 "pt-BR": ("pt_BR", "-23.0,-43.7", "Vela e Tempo")]
+    private static let places = ["en": ("en_US", "26.2,-80.0", "Sail Weather"), "es": ("es_ES", "42.1,3.3", "Vela y Tiempo"),
+                                 "pt-BR": ("pt_BR", "-28.5,-48.8", "Vela e Tempo")]
     private var language = ""
 
     override func setUp() async throws {

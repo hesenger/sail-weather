@@ -32,7 +32,7 @@ adb shell am start -S -n io.simplestcode.sailweather/.MainActivity \
   --es fakeWeather ok --es fakePosition -23.1,-44.25 --es databaseName test.sqlite
 ```
 
-`fakeWeather`: `ok`, `offline`, `slow`, `dropMidway`, `invalid`, `stale`. `fakePosition`: `lat,lon` or `denied`. Also `appearance` (`light`, `dark`), `language` (`en`, `es`, `pt-BR`) and `--ez resetDatabase true`.
+`fakeWeather`: `ok`, `offline`, `slow`, `dropMidway`, `invalid`, `stale`. `fakePosition`: `lat,lon` or `denied`. Also `appearance` (`light`, `dark`), `language` (`en`, `es`, `pt-BR`), `temperatureUnit` (`celsius`, `fahrenheit`) and `--ez resetDatabase true`.
 
 ## Sign and publish
 

@@ -19,7 +19,7 @@ status_bar() { # show or hide the signal
 }
 open() {
   "$adb" shell am start -S -W -n "$app/.MainActivity" --es fakePosition "$place" --es databaseName "store-$language.sqlite" \
-    --es language "$language" "$@" > /dev/null
+    --es language "$language" --es temperatureUnit "$([ "$language" = en ] && echo fahrenheit || echo celsius)" "$@" > /dev/null
 }
 capture() { "$adb" exec-out screencap -p > "../store/raw/android-$language-$1.png"; }
 
@@ -32,7 +32,7 @@ trap 'demo exit; "$adb" shell settings delete global sysui_demo_allowed > /dev/n
   if [ "$old_clock" = null ]; then "$adb" shell settings delete system time_12_24 > /dev/null; else "$adb" shell settings put system time_12_24 "$old_clock"; fi' EXIT
 status_bar show
 for language in "$@"; do
-  case "$language" in en) place=41.2,-72.9 ;; es) place=42.6,3.2 ;; pt-BR) place=-23.0,-43.7 ;; *) echo "unknown language $language"; exit 1 ;; esac
+  case "$language" in en) place=26.2,-80.0 ;; es) place=42.1,3.3 ;; pt-BR) place=-28.5,-48.8 ;; *) echo "unknown language $language"; exit 1 ;; esac
   "$adb" shell settings put system time_12_24 "$([ "$language" = en ] && echo 12 || echo 24)"
   status_bar show
   open --es appearance light

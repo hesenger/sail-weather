@@ -93,7 +93,7 @@ struct ProviderTests {
         #expect(await engine.sync(around: place, policy: .automatic) == .downloaded)
         #expect(await engine.sync(around: place, policy: .automatic) == .alreadyUpToDate)
         let hour = try #require(try await database.forecast()?.hours(at: place, from: Date()).first)
-        #expect(hour.windSpeed != nil && hour.windGust != nil && hour.rain != nil && hour.waveHeight != nil)
+        #expect(hour.windSpeed != nil && hour.windGust != nil && hour.rain != nil && hour.waveHeight != nil && hour.temperature != nil)
         print("LIVE", name, hour)
     }
 }

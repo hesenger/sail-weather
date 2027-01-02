@@ -14,4 +14,5 @@ data class LaunchOptions(
     val isOffline: Boolean = false,
     val appearance: Appearance? = null,
     val language: Language? = null,
+    val temperatureUnit: TemperatureUnit? = null,
 )
