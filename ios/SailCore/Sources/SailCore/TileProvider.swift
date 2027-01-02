@@ -23,15 +23,19 @@ public struct TileProvider: WeatherProvider {
         try TileParser.tile(from: await load(Self.path(id, run), policy), id: id, run: run)
     }
 
+    public func temperature(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> [[Double?]] {
+        try TileParser.temperature(from: await load(Self.path(id, run, suffix: "-air"), policy), id: id, run: run)
+    }
+
     public func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge] {
         try TileParser.gauges(from: await load(source.rawValue, policy))
     }
 
-    static func path(_ id: TileID, _ run: PublishedRun) -> String {
+    static func path(_ id: TileID, _ run: PublishedRun, suffix: String = "") -> String {
         let style = Date.VerbatimFormatStyle(
             format: "\(year: .padded(4))\(month: .twoDigits)\(day: .twoDigits)T\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)Z",
             locale: Locale(identifier: "en_US_POSIX"), timeZone: .gmt, calendar: Calendar(identifier: .gregorian))
-        return "runs/\(run.initializedAt.formatted(style))/\(id.name).bin"
+        return "runs/\(run.initializedAt.formatted(style))/\(id.name)\(suffix).bin"
     }
 
     private func load(_ path: String, _ policy: NetworkPolicy) async throws -> Data {
@@ -95,12 +99,12 @@ enum TileParser {
     }
 
     private static let headerSize = 24
-    private static let variables = 7
     private static let missing = Int16.min
 
     /// The layout is written by `encode` in the main.go of sail-weather-data: a header, then for each variable the
     /// low bytes and the high bytes of the change since the previous hour.
-    static func tile(from file: Data, id: TileID, run: PublishedRun) throws -> ForecastTile {
+    /// Gives one variable at a time, point by point, divided by its scale.
+    private static func decode(_ file: Data, id: TileID, run: PublishedRun, variables: Int) throws -> (Int, Double) -> [[Double?]] {
         let bytes = [UInt8](try unzip(file))
         let points = TileID.side * TileID.side, hours = run.hours, count = points * hours
         func integer(_ offset: Int, _ size: Int) -> UInt64 {
@@ -112,8 +116,7 @@ enum TileParser {
               integer(16, 2) == TileID.side, integer(18, 2) == hours, integer(20, 2) == variables
         else { throw SyncFailure.invalidData }
 
-        /// One variable, point by point.
-        func values(_ variable: Int, _ scale: Double) -> [[Double?]] {
+        return { variable, scale in
             let low = headerSize + variable * 2 * count, high = low + count
             return (0..<points).map { point in
                 var value: Int16 = 0
@@ -124,6 +127,14 @@ enum TileParser {
                 }
             }
         }
+    }
+
+    static func temperature(from file: Data, id: TileID, run: PublishedRun) throws -> [[Double?]] {
+        try decode(file, id: id, run: run, variables: 1)(0, 10)
+    }
+
+    static func tile(from file: Data, id: TileID, run: PublishedRun) throws -> ForecastTile {
+        let values = try decode(file, id: id, run: run, variables: 7), points = TileID.side * TileID.side
         let knots = 3600.0 / 1852
         let u = values(0, 10), v = values(1, 10), gust = values(2, 10 / knots), rain = values(3, 10)
         let height = values(4, 50), waveDirection = values(5, 1), period = values(6, 10)

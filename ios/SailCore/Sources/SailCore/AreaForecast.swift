@@ -11,6 +11,8 @@ public struct AreaForecast: Equatable, Sendable {
     /// One series per grid point, in grid order.
     public var wind: [WindSeries]
     public var waves: [WaveSeries]
+    /// Degrees Celsius. Nil until it is downloaded: it comes in files of its own, and the rest does not wait for it.
+    public var temperature: [[Double?]]?
 
     /// The tiles that hold the points of a grid.
     static func tiles(for grid: ForecastGrid) -> Set<TileID> {
@@ -49,6 +51,21 @@ public struct AreaForecast: Equatable, Sendable {
         self.init(stored: id, grid: grid, run: run.initializedAt, downloadedAt: downloadedAt, times: times, wind: wind, waves: waves)
     }
 
+    /// The temperature at each point of the grid, cut out of its tiles with the same rules.
+    static func temperature(grid: ForecastGrid, run: PublishedRun, tiles: [TileID: [[Double?]]]) throws -> [[Double?]] {
+        try (0..<grid.side * grid.side).map {
+            let (latitude, longitude) = grid.tenths(row: $0 / grid.side, column: $0 % grid.side)
+            let id = TileID(latitudeTenths: latitude, longitudeTenths: longitude)
+            guard let tile = tiles[id] else {
+                guard !run.tiles.contains(id) else { throw SyncFailure.invalidData }
+                return [Double?](repeating: nil, count: run.hours)
+            }
+            let values = tile[(latitude - id.south * 10) * TileID.side + longitude - id.west * 10]
+            try check(values, run.hours, in: -60...60, required: true)
+            return values
+        }
+    }
+
     private static func check(_ wind: WindSeries, _ hours: Int) throws {
         try check(wind.speed, hours, in: 0...200, required: true)
         try check(wind.gust, hours, in: 0...250, required: true, exceptFirst: true)
@@ -72,7 +89,8 @@ public struct AreaForecast: Equatable, Sendable {
     }
 
     /// Rebuilds a forecast that was validated before it was stored.
-    init(stored id: UUID, grid: ForecastGrid, run: Date, downloadedAt: Date, times: [Date], wind: [WindSeries], waves: [WaveSeries]) {
+    init(stored id: UUID, grid: ForecastGrid, run: Date, downloadedAt: Date, times: [Date], wind: [WindSeries], waves: [WaveSeries],
+         temperature: [[Double?]]? = nil) {
         self.id = id
         self.grid = grid
         self.run = run
@@ -80,6 +98,7 @@ public struct AreaForecast: Equatable, Sendable {
         self.times = times
         self.wind = wind
         self.waves = waves
+        self.temperature = temperature
     }
 }
 
@@ -93,6 +112,8 @@ public struct HourForecast: Equatable, Sendable, Identifiable {
     public var waveHeight: Double?
     public var waveDirection: Double?
     public var wavePeriod: Double?
+    /// Degrees Celsius.
+    public var temperature: Double?
     public var id: Date { start }
 }
 
@@ -120,7 +141,8 @@ extension AreaForecast {
                 rain: end < times.count ? blend(neighbors) { wind[$0].rain[end] } : nil,
                 waveHeight: blend(waveCorners) { waves[$0].height[i] },
                 waveDirection: blendDirection(waveCorners, { waves[$0].direction[i] }, { waves[$0].height[i] }),
-                wavePeriod: blend(waveCorners) { waves[$0].period[i] })
+                wavePeriod: blend(waveCorners) { waves[$0].period[i] },
+                temperature: temperature.flatMap { series in blend(neighbors) { series[$0][i] } })
         }
     }
 

@@ -62,6 +62,7 @@
     <string name="details_source_code">Source code</string>
     <string name="details_status">Status</string>
     <string name="details_sync">Sync</string>
+    <string name="details_temperature">Temperature</string>
     <string name="details_title">Sync</string>
     <string name="empty_ended_message">The saved data is too old for now. Sync when you have internet.</string>
     <string name="empty_ended_title">The saved forecast has ended</string>
@@ -95,6 +96,7 @@
     <string name="no_position_waiting_title">Waiting for the GPS</string>
     <string name="now_gust">Gust (kn)</string>
     <string name="now_rain">Rain</string>
+    <string name="now_temperature">Temp.</string>
     <string name="now_waves">Waves</string>
     <string name="now_wind">Wind (kn)</string>
     <string name="panel_handle">Forecast panel</string>
@@ -118,6 +120,7 @@
     <string name="table_now">Now</string>
     <string name="table_period">Period (s)</string>
     <string name="table_rain">Rain (mm)</string>
+    <string name="table_temperature">Temp. (%1$s)</string>
     <string name="table_waves">Waves (m)</string>
     <string name="table_wind">Wind (kn)</string>
     <string name="time_today">today, %1$s</string>

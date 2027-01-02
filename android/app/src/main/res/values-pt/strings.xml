@@ -62,6 +62,7 @@
     <string name="details_source_code">Código-fonte</string>
     <string name="details_status">Estado</string>
     <string name="details_sync">Sincronização</string>
+    <string name="details_temperature">Temperatura</string>
     <string name="details_title">Sincronização</string>
     <string name="empty_ended_message">Os dados salvos são antigos demais para agora. Sincronize quando houver internet.</string>
     <string name="empty_ended_title">A previsão salva terminou</string>
@@ -95,6 +96,7 @@
     <string name="no_position_waiting_title">Aguardando o GPS</string>
     <string name="now_gust">Rajada (nós)</string>
     <string name="now_rain">Chuva</string>
+    <string name="now_temperature">Temp.</string>
     <string name="now_waves">Ondas</string>
     <string name="now_wind">Vento (nós)</string>
     <string name="panel_handle">Painel da previsão</string>
@@ -118,6 +120,7 @@
     <string name="table_now">Agora</string>
     <string name="table_period">Período (s)</string>
     <string name="table_rain">Chuva (mm)</string>
+    <string name="table_temperature">Temp. (%1$s)</string>
     <string name="table_waves">Ondas (m)</string>
     <string name="table_wind">Vento (nós)</string>
     <string name="time_today">hoje, %1$s</string>

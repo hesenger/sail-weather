@@ -31,6 +31,9 @@ class TileProvider(private val isDataSaverOn: () -> Boolean = { false }) : Weath
     override suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile =
         TileParser.tile(load(path(id, run), policy), id, run)
 
+    override suspend fun temperature(id: TileId, run: PublishedRun, policy: NetworkPolicy): List<Series> =
+        TileParser.temperature(load(path(id, run, "-air"), policy), id, run)
+
     override suspend fun gauges(source: RainSource, policy: NetworkPolicy): List<Gauge> =
         TileParser.gauges(load(source.file, policy))
 
@@ -82,7 +85,7 @@ class TileProvider(private val isDataSaverOn: () -> Boolean = { false }) : Weath
         private const val MAXIMUM_SIZE = 4 * 1024 * 1024
         private val RUN_NAME = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmm'Z'", Locale.ROOT).withZone(ZoneOffset.UTC)
 
-        fun path(id: TileId, run: PublishedRun): String = "runs/${RUN_NAME.format(run.initializedAt)}/${id.name}.bin"
+        fun path(id: TileId, run: PublishedRun, suffix: String = ""): String = "runs/${RUN_NAME.format(run.initializedAt)}/${id.name}$suffix.bin"
 
         /** A plus sign in a path is literal, so the names need no escaping. */
         fun url(path: String) = URL(BASE + path)
@@ -98,7 +101,6 @@ class TileProvider(private val isDataSaverOn: () -> Boolean = { false }) : Weath
 
 object TileParser {
     private const val HEADER_SIZE = 24
-    private const val VARIABLES = 7
     private const val KNOTS = 3600.0 / 1852
 
     fun run(file: ByteArray): PublishedRun = try {
@@ -132,26 +134,25 @@ object TileParser {
 
     /**
      * The layout is described in shared/forecast-format.md: a header, then for each variable the low bytes and the
-     * high bytes of the change since the previous hour.
+     * high bytes of the change since the previous hour. Gives one variable at one point, divided by its scale.
      */
-    fun tile(file: ByteArray, id: TileId, run: PublishedRun): ForecastTile {
+    private fun decode(file: ByteArray, id: TileId, run: PublishedRun, variables: Int): (Int, Int, Double) -> DoubleArray {
         val points = TileId.SIDE * TileId.SIDE
         val hours = run.hours
         val count = points * hours
-        val bytes = unzip(file, HEADER_SIZE + VARIABLES * 2 * count)
+        val bytes = unzip(file, HEADER_SIZE + variables * 2 * count)
         val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         valid(
             bytes.decodeToString(0, 4) == "SWD1" && header.getLong(4) == run.initializedAt.epochSecond &&
                 header.getShort(12).toInt() == id.south && header.getShort(14).toInt() == id.west &&
-                header.getShort(16).toInt() == TileId.SIDE && header.getShort(18).toInt() == hours && header.getShort(20).toInt() == VARIABLES,
+                header.getShort(16).toInt() == TileId.SIDE && header.getShort(18).toInt() == hours && header.getShort(20).toInt() == variables,
         )
 
-        /** One variable at one point, hour by hour. */
-        fun values(variable: Int, point: Int, scale: Double): DoubleArray {
+        return { variable, point, scale ->
             val low = HEADER_SIZE + variable * 2 * count
             val high = low + count
             var value: Short = 0
-            return DoubleArray(hours) { hour ->
+            DoubleArray(hours) { hour ->
                 val i = hour * points + point
                 val change = (bytes[low + i].toInt() and 0xFF) or (bytes[high + i].toInt() and 0xFF shl 8)
                 value = (value + change).toShort()
@@ -159,6 +160,17 @@ object TileParser {
             }
         }
 
+    }
+
+    fun temperature(file: ByteArray, id: TileId, run: PublishedRun): List<Series> {
+        val values = decode(file, id, run, variables = 1)
+        return List(TileId.SIDE * TileId.SIDE) { Series(values(0, it, 10.0)) }
+    }
+
+    fun tile(file: ByteArray, id: TileId, run: PublishedRun): ForecastTile {
+        val values = decode(file, id, run, variables = 7)
+        val points = TileId.SIDE * TileId.SIDE
+        val hours = run.hours
         return ForecastTile(
             wind = List(points) { p ->
                 val u = values(0, p, 10.0)

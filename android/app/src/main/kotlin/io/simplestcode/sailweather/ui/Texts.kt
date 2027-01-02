@@ -4,6 +4,7 @@ import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import io.simplestcode.sailweather.R
+import io.simplestcode.sailweather.TemperatureUnit
 import io.simplestcode.sailweather.core.CompassPoint
 import io.simplestcode.sailweather.core.SyncFailure
 import io.simplestcode.sailweather.core.SyncStatus
@@ -19,7 +20,7 @@ import java.util.Locale
  * Words, numbers and times as shown on screen, in the language of the interface and the time zone of the device.
  * Missing values become a dash.
  */
-class Texts(private val resources: Resources, region: String, private val is24Hour: Boolean, private val zone: ZoneId) {
+class Texts(private val resources: Resources, region: String, private val is24Hour: Boolean, private val zone: ZoneId, val temperatureUnit: TemperatureUnit) {
     /** The map has names in the languages of the interface only. */
     val language: String = resources.getString(R.string.language_code)
 
@@ -64,6 +65,8 @@ class Texts(private val resources: Resources, region: String, private val is24Ho
     fun whole(value: Double?): String = if (value == null) MISSING else Math.round(value).toString()
 
     fun decimal(value: Double?): String = if (value == null) MISSING else oneDecimal.format(value)
+
+    fun temperature(celsius: Double?): String = whole(celsius?.let(temperatureUnit::value))
 
     /** Nautical miles, with a decimal only where it matters. */
     fun miles(value: Double): String = if (value < 9.95) decimal(value) else noDecimal.format(value)

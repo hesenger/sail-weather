@@ -82,6 +82,9 @@ interface WeatherProvider {
     suspend fun latestRun(policy: NetworkPolicy): PublishedRun
     suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile
 
+    /** Degrees Celsius at each point of a tile, hour by hour. */
+    suspend fun temperature(id: TileId, run: PublishedRun, policy: NetworkPolicy): List<Series>
+
     /** Rain measured now along a whole coast. */
     suspend fun gauges(source: RainSource, policy: NetworkPolicy): List<Gauge>
 }

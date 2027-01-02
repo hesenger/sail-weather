@@ -78,6 +78,8 @@ public enum NetworkPolicy: Sendable {
 public protocol WeatherProvider: Sendable {
     func latestRun(policy: NetworkPolicy) async throws -> PublishedRun
     func tile(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> ForecastTile
+    /// Degrees Celsius at each point of a tile, hour by hour.
+    func temperature(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> [[Double?]]
     /// Rain measured now along a whole coast.
     func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge]
 }

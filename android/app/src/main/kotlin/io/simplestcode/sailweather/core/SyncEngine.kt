@@ -59,16 +59,32 @@ class SyncEngine(
         val saved = database.readForecast()
         val run = provider.latestRun(policy)
         if (saved != null && saved.grid.center.distanceTo(center) < ForecastGrid.RECENTER_DISTANCE && saved.run >= run.initializedAt) {
+            // Saved by an older version of the app, or the temperature failed the last time.
+            if (saved.temperature == null && saved.run == run.initializedAt) {
+                temperature(saved.grid, run, policy)?.let { database.replaceForecast(saved.copy(temperature = it)) }
+            }
             return false
         }
 
         val grid = ForecastGrid(center)
         if (TileId.holding(grid.latitudeTenths, grid.longitudeTenths) !in run.tiles) throw SyncException(SyncFailure.OUTSIDE_COVERAGE)
-        val tiles = coroutineScope {
-            AreaForecast.tilesFor(grid).filter { it in run.tiles }.map { id -> async { id to provider.tile(id, run, policy) } }.awaitAll().toMap()
+        val forecast = coroutineScope {
+            val temperature = async { temperature(grid, run, policy) }
+            val tiles = AreaForecast.tilesFor(grid).filter { it in run.tiles }.map { id -> async { id to provider.tile(id, run, policy) } }.awaitAll().toMap()
+            AreaForecast.build(grid, run, tiles, now()).copy(temperature = temperature.await())
         }
-        database.replaceForecast(AreaForecast.build(grid, run, tiles, now()))
+        database.replaceForecast(forecast)
         return true
+    }
+
+    /** An extra: null when it cannot be read, and the next sync tries again. */
+    private suspend fun temperature(grid: ForecastGrid, run: PublishedRun, policy: NetworkPolicy): List<Series>? = try {
+        val tiles = coroutineScope {
+            AreaForecast.tilesFor(grid).filter { it in run.tiles }.map { id -> async { id to provider.temperature(id, run, policy) } }.awaitAll().toMap()
+        }
+        AreaForecast.temperatureFor(grid, run, tiles)
+    } catch (_: SyncException) {
+        null
     }
 
     /** An extra: without it the forecast is still complete, and the saved values stop being used by their age. */

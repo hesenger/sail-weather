@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.simplestcode.sailweather.Language
 import io.simplestcode.sailweather.Settings
+import io.simplestcode.sailweather.TemperatureUnit
 import java.time.ZoneId
 import java.util.Locale
 
@@ -157,7 +158,7 @@ fun SailTheme(settings: Settings, isDark: Boolean, content: @Composable () -> Un
             surfaceContainer = palette.panel, onBackground = palette.text, onSurface = palette.text, onSurfaceVariant = palette.label, outline = palette.line,
         )
     }
-    CompositionLocalProvider(LocalPalette provides palette, LocalTexts provides rememberTexts(settings.language)) {
+    CompositionLocalProvider(LocalPalette provides palette, LocalTexts provides rememberTexts(settings.language, settings.temperatureUnit)) {
         MaterialTheme(colorScheme = colors) {
             CompositionLocalProvider(LocalContentColor provides palette.text, content = content)
         }
@@ -166,16 +167,16 @@ fun SailTheme(settings: Settings, isDark: Boolean, content: @Composable () -> Un
 
 /** Every text on screen comes from here, so a new language is seen at once, without a restart. */
 @Composable
-private fun rememberTexts(language: Language): Texts {
+private fun rememberTexts(language: Language, temperatureUnit: TemperatureUnit): Texts {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val is24Hour = DateFormat.is24HourFormat(context)
     val zone = ZoneId.systemDefault()
-    return remember(language, configuration, is24Hour, zone) {
+    return remember(language, configuration, is24Hour, zone, temperatureUnit) {
         // From Android 13 the system already gives the resources in the chosen language.
         val localized = if (Build.VERSION.SDK_INT >= 33 || language == Language.AUTOMATIC) context
         else context.createConfigurationContext(Configuration(configuration).apply { setLocale(Locale.forLanguageTag(language.tag)) })
         val region = (0 until configuration.locales.size()).map { configuration.locales[it].country }.firstOrNull { it.isNotEmpty() }
-        Texts(localized.resources, region.orEmpty(), is24Hour, zone)
+        Texts(localized.resources, region.orEmpty(), is24Hour, zone, temperatureUnit)
     }
 }

@@ -43,6 +43,10 @@ enum Format {
 
     static func seconds(_ value: Double?) -> String { value.map { String(Int($0.rounded())) } ?? missing }
 
+    static func temperature(_ celsius: Double?, _ unit: TemperatureUnit) -> String {
+        celsius.map { String(Int(unit.value($0).rounded())) } ?? missing
+    }
+
     /// Nautical miles, with a decimal only where it matters.
     static func miles(_ value: Double) -> String { value < 9.95 ? decimal(value) : value.formatted(.number.precision(.fractionLength(0)).locale(locale)) }
 
@@ -77,6 +81,19 @@ enum Appearance: String, CaseIterable {
         case .dark: "appearance.dark"
         }
     }
+}
+
+enum TemperatureUnit: String, CaseIterable {
+    case celsius, fahrenheit
+
+    static let key = "temperatureUnit"
+
+    /// The one the device uses, until another is chosen in the app.
+    static var ofDevice: Self { UnitTemperature(forLocale: .autoupdatingCurrent) == .fahrenheit ? .fahrenheit : .celsius }
+
+    var symbol: String { self == .celsius ? "°C" : "°F" }
+
+    func value(_ celsius: Double) -> Double { self == .celsius ? celsius : celsius * 9 / 5 + 32 }
 }
 
 @MainActor

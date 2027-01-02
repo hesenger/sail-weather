@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import SailCore
 
@@ -23,6 +24,47 @@ struct SyncTests {
         let forecast = try await makeForecast(now: clock.now)
         try await database.replaceForecast(with: forecast)
         #expect(try await database.forecast() == forecast)
+    }
+
+    /// Without it the forecast is complete, and the next sync brings it without waiting for a new run.
+    @Test func temperatureIsAnExtraThatMayComeLater() async throws {
+        await provider.setTemperature(false)
+        #expect(await sync() == .downloaded)
+        let saved = try #require(try await database.forecast())
+        #expect(saved.temperature == nil)
+        #expect(saved.hours(at: ilhaGrande, from: clock.now)[0].temperature == nil)
+        #expect(try await database.syncState().lastFailure == nil)
+        #expect(await sync() == .alreadyUpToDate)
+        #expect(try await database.forecast() == saved)
+        await provider.setTemperature(true)
+        #expect(await sync() == .alreadyUpToDate)
+        #expect(await provider.downloads == 4)
+        var complete = try #require(try await database.forecast())
+        let hour = complete.hours(at: ilhaGrande, from: clock.now)[0] // 12:30 in Brazil
+        #expect(abs(hour.temperature! - (25.5 + 3.5 * sin(.pi / 4))) < 0.001)
+        complete.temperature = nil
+        #expect(complete == saved)
+    }
+
+    @Test func forecastOfAnOlderVersionIsKept() async throws {
+        let path = FileManager.default.temporaryDirectory.appending(path: "sail-\(UUID().uuidString).sqlite").path
+        defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + suffix) } }
+        let id = UUID().uuidString
+        do {
+            let old = try DatabaseQueue(path: path)
+            try AppDatabase.migrator.migrate(old, upTo: "v3")
+            try await old.write { db in
+                try db.execute(sql: "INSERT INTO forecast_area VALUES (?, -23.1, -44.3, 21, 73, 0, 0)", arguments: [id])
+                for i in 0..<441 {
+                    let none = Data(count: 73 * 8)
+                    try db.execute(sql: "INSERT INTO forecast_point VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                   arguments: [id, i, none, none, none, none, none, none, none])
+                }
+            }
+        }
+        let saved = try #require(try await AppDatabase(path: path).forecast())
+        #expect(saved.wind.count == 441 && saved.wind[0].speed == [Double?](repeating: 0, count: 73))
+        #expect(saved.temperature == nil)
     }
 
     @Test func downloadsOnceAndThenOnlyChecks() async throws {

@@ -1,6 +1,9 @@
 package io.simplestcode.sailweather.core
 
+import android.database.sqlite.SQLiteDatabase
 import java.time.Duration
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +37,48 @@ class SyncTest {
         database.replaceForecast(forecast)
         assertEquals(forecast, database.readForecast())
         assertEquals(forecast, database.forecast.value)
+    }
+
+    /** Without it the forecast is complete, and the next sync brings it without waiting for a new run. */
+    @Test fun temperatureIsAnExtraThatMayComeLater() = runBlocking {
+        provider.hasTemperature = false
+        assertEquals(SyncOutcome.Downloaded, sync())
+        val saved = database.readForecast()!!
+        assertNull(saved.temperature)
+        assertNull(saved.hours(ilhaGrande, clock.now).first().temperature)
+        assertNull(database.readSyncState().lastFailure)
+        assertEquals(SyncOutcome.AlreadyUpToDate, sync())
+        assertEquals(saved, database.readForecast())
+        provider.hasTemperature = true
+        assertEquals(SyncOutcome.AlreadyUpToDate, sync())
+        assertEquals(4, provider.downloads)
+        val complete = database.readForecast()!!
+        // 12:30 in Brazil
+        assertEquals(25.5 + 3.5 * sin(PI / 4), complete.hours(ilhaGrande, clock.now).first().temperature!!, 0.001)
+        assertEquals(saved, complete.copy(temperature = null))
+    }
+
+    @Test fun forecastOfAnOlderVersionIsKept() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val forecast = makeForecast(clock.now)
+        AppDatabase(context, "old.sqlite").run {
+            replaceForecast(forecast)
+            close()
+        }
+        // Back to what version 1.2 left on the device.
+        SQLiteDatabase.openDatabase(context.getDatabasePath("old.sqlite").path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL(
+                "CREATE TABLE old_point AS SELECT area_id, position, wind_speed, wind_gust, wind_direction, rain, " +
+                    "wave_height, wave_direction, wave_period FROM forecast_point",
+            )
+            it.execSQL("DROP TABLE forecast_point")
+            it.execSQL("ALTER TABLE old_point RENAME TO forecast_point")
+            it.version = 2
+        }
+        AppDatabase(context, "old.sqlite").run {
+            assertEquals(forecast.copy(temperature = null), readForecast())
+            close()
+        }
     }
 
     @Test fun downloadsOnceAndThenOnlyChecks() = runBlocking {

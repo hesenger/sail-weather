@@ -206,16 +206,19 @@ struct WindFields: View {
     }
 }
 
-/// Rain, waves and the state of the sync, side by side. The rain has the color of its strength, as the wind does.
+/// Rain, waves, temperature and the state of the sync, side by side. The rain has the color of its strength, as the wind does.
 struct Summary: View {
     let hour: HourForecast
     let showDetails: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
+    @AppStorage(TemperatureUnit.key) private var temperatureUnit = TemperatureUnit.ofDevice
 
     var body: some View {
         HStack(spacing: 0) {
-            item("cloud-rain-fill", "now.rain", Format.decimal(hour.rain), "unit.millimeters", Palette.rain(hour.rain))
-            item("waves-bold", "now.waves", Format.decimal(hour.waveHeight), "unit.meters")
+            item("now.rain", Format.decimal(hour.rain), "unit.millimeters", Palette.rain(hour.rain))
+            item("now.waves", Format.decimal(hour.waveHeight), "unit.meters")
+            item("now.temperature", Format.temperature(hour.temperature, temperatureUnit), "\(temperatureUnit.symbol)")
+                .accessibilityIdentifier("temperature-now")
             SyncBadge(action: showDetails)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
@@ -223,25 +226,22 @@ struct Summary: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func item(_ icon: String, _ title: LocalizedStringKey, _ value: String, _ unit: LocalizedStringKey,
+    private func item(_ title: LocalizedStringKey, _ value: String, _ unit: LocalizedStringKey,
                       _ field: (fill: Color, text: Color)? = nil) -> some View {
-        HStack(spacing: 8) {
-            // The name says the same as the icon, so large text takes its room.
-            if !textSize.isAccessibilitySize { Icon(icon, size: 30) }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).label().foregroundStyle(field?.text ?? Palette.label)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(value).value()
-                    Text(value == Format.missing ? "value.missing" : unit).label()
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).label().foregroundStyle(field?.text ?? Palette.label)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).value()
+                Text(value == Format.missing ? "value.missing" : unit).label()
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .foregroundStyle(field?.text ?? Palette.text)
-        .padding(.horizontal, 12)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
         .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(field?.fill ?? .clear)
         .accessibilityElement(children: .combine)
     }
@@ -265,6 +265,7 @@ struct WindNeedle: View {
 struct HourTable: View {
     let hours: [HourForecast]
     let now: Date
+    @AppStorage(TemperatureUnit.key) private var temperatureUnit = TemperatureUnit.ofDevice
     @ScaledMetric private var column = 56
     @ScaledMetric private var row = 34
     @ScaledMetric private var windRow = 46
@@ -281,6 +282,7 @@ struct HourTable: View {
                 Text("table.rain").frame(height: row)
                 Text("table.waves").frame(height: row)
                 Text("table.period").frame(height: row)
+                Text("table.temperature \(temperatureUnit.symbol)").frame(height: row)
             }
             .label()
             .foregroundStyle(Palette.label)
@@ -295,7 +297,7 @@ struct HourTable: View {
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("hour-table")
         }
-        .frame(height: row * 5 + windRow * 2 + gap * 6)
+        .frame(height: row * 6 + windRow * 2 + gap * 7)
     }
 
     private func cell(_ hour: HourForecast) -> some View {
@@ -320,6 +322,7 @@ struct HourTable: View {
                 .background(rain?.fill ?? .clear)
             Text(verbatim: Format.decimal(hour.waveHeight)).label().frame(height: row)
             Text(verbatim: Format.seconds(hour.wavePeriod)).label().foregroundStyle(Palette.label).frame(height: row)
+            Text(verbatim: Format.temperature(hour.temperature, temperatureUnit)).label().frame(height: row)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

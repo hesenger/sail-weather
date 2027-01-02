@@ -9,12 +9,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.text.util.LocalePreferences
 
 /** Chosen in the app, because reading in the sun or at night should not depend on the system setting. */
 enum class Appearance(val key: String, @param:StringRes val title: Int) {
     AUTOMATIC("automatic", R.string.appearance_automatic),
     LIGHT("light", R.string.appearance_light),
     DARK("dark", R.string.appearance_dark),
+}
+
+enum class TemperatureUnit(val key: String, val symbol: String) {
+    CELSIUS("celsius", "°C"), FAHRENHEIT("fahrenheit", "°F");
+
+    fun value(celsius: Double): Double = if (this == CELSIUS) celsius else celsius * 9 / 5 + 32
+
+    companion object {
+        /** The one the device uses, until another is chosen in the app. */
+        val ofDevice: TemperatureUnit
+            get() = if (LocalePreferences.getTemperatureUnit() == LocalePreferences.TemperatureUnit.FAHRENHEIT) FAHRENHEIT else CELSIUS
+    }
 }
 
 /** The language of the interface: the one of the device, or one chosen in the app. */
@@ -39,6 +52,14 @@ class Settings(context: Context) {
         set(value) {
             appearanceState.value = value
             saved.edit { putString(APPEARANCE, value.key) }
+        }
+
+    private val temperatureUnitState = mutableStateOf(saved.getString(TEMPERATURE_UNIT, null).let { key -> TemperatureUnit.entries.firstOrNull { it.key == key } } ?: TemperatureUnit.ofDevice)
+    var temperatureUnit: TemperatureUnit
+        get() = temperatureUnitState.value
+        set(value) {
+            temperatureUnitState.value = value
+            saved.edit { putString(TEMPERATURE_UNIT, value.key) }
         }
 
     private val knowsLongPressState = mutableStateOf(saved.getBoolean(KNOWS_LONG_PRESS, false))
@@ -90,6 +111,7 @@ class Settings(context: Context) {
     companion object {
         val INTERVAL_CHOICES = listOf(30, 60, 120, 180)
         private const val APPEARANCE = "appearance"
+        private const val TEMPERATURE_UNIT = "temperatureUnit"
         private const val KNOWS_LONG_PRESS = "knowsLongPress"
         private const val SYNC_INTERVAL = "syncIntervalMinutes"
         private const val ASKED_FOR_POSITION = "askedForPosition"

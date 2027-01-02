@@ -80,6 +80,7 @@ import io.simplestcode.sailweather.Language
 import io.simplestcode.sailweather.LocationSource
 import io.simplestcode.sailweather.R
 import io.simplestcode.sailweather.Settings
+import io.simplestcode.sailweather.TemperatureUnit
 import io.simplestcode.sailweather.core.Coordinate
 import io.simplestcode.sailweather.core.RainSource
 import io.simplestcode.sailweather.core.SyncStatus
@@ -258,6 +259,10 @@ private fun Details(model: AppModel, settings: Settings, showLicenses: () -> Uni
         }
         Section(R.string.details_display) {
             AppearanceChoice(settings)
+            Choice(
+                R.string.details_temperature, "temperature-unit", TemperatureUnit.entries, settings.temperatureUnit,
+                name = { it.symbol }, choose = { settings.temperatureUnit = it },
+            )
             Choice(
                 R.string.details_language, "language", Language.entries, settings.language,
                 name = { it.ownName ?: texts[R.string.language_automatic] }, choose = settings::chooseLanguage,

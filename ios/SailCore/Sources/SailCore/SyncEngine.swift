@@ -49,7 +49,13 @@ public actor SyncEngine {
     private func update(_ center: Coordinate, _ policy: NetworkPolicy) async throws -> Bool {
         let saved = try await database.forecast()
         let run = try await provider.latestRun(policy: policy)
-        if let saved, saved.grid.center.distance(to: center) < ForecastGrid.recenterDistance, saved.run >= run.initializedAt {
+        if var saved, saved.grid.center.distance(to: center) < ForecastGrid.recenterDistance, saved.run >= run.initializedAt {
+            // Saved by an older version of the app, or the temperature failed the last time.
+            if saved.temperature == nil, saved.run == run.initializedAt, let temperature = try await temperature(saved.grid, run, policy) {
+                saved.temperature = temperature
+                try Task.checkCancellation()
+                try await database.replaceForecast(with: saved)
+            }
             return false
         }
 
@@ -57,16 +63,32 @@ public actor SyncEngine {
         guard run.tiles.contains(TileID(latitudeTenths: grid.latitudeTenths, longitudeTenths: grid.longitudeTenths))
         else { throw SyncFailure.outsideCoverage }
         let provider = provider
+        async let temperature = temperature(grid, run, policy)
         let tiles = try await withThrowingTaskGroup(of: (TileID, ForecastTile).self) { group in
             for id in AreaForecast.tiles(for: grid) where run.tiles.contains(id) {
                 group.addTask { (id, try await provider.tile(id, of: run, policy: policy)) }
             }
             return try await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
-        let forecast = try AreaForecast(grid: grid, run: run, tiles: tiles, downloadedAt: now())
+        var forecast = try AreaForecast(grid: grid, run: run, tiles: tiles, downloadedAt: now())
+        forecast.temperature = try await temperature
         try Task.checkCancellation()
         try await database.replaceForecast(with: forecast)
         return true
+    }
+
+    /// An extra: nil when it cannot be read, and the next sync tries again.
+    private func temperature(_ grid: ForecastGrid, _ run: PublishedRun, _ policy: NetworkPolicy) async throws -> [[Double?]]? {
+        let provider = provider
+        do {
+            let tiles = try await withThrowingTaskGroup(of: (TileID, [[Double?]]).self) { group in
+                for id in AreaForecast.tiles(for: grid) where run.tiles.contains(id) {
+                    group.addTask { (id, try await provider.temperature(id, of: run, policy: policy)) }
+                }
+                return try await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+            }
+            return try AreaForecast.temperature(grid: grid, run: run, tiles: tiles)
+        } catch is SyncFailure { return nil }
     }
 
     /// An extra: without it the forecast is still complete, and the saved values stop being used by their age.

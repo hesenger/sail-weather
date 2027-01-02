@@ -1,6 +1,5 @@
 package io.simplestcode.sailweather.ui
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -231,14 +230,15 @@ private fun HeroNumber(text: String, color: Color, modifier: Modifier, tag: Stri
     }
 }
 
-/** Rain, waves and the state of the sync, side by side. The rain has the color of its strength, as the wind does. */
+/** Rain, waves, temperature and the state of the sync, side by side. The rain has the color of its strength, as the wind does. */
 @Composable
 private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
     val texts = LocalTexts.current
     @Composable
     fun amounts(modifier: Modifier) {
-        Amount(R.drawable.ic_cloud_rain_fill, R.string.now_rain, texts.decimal(hour.rain), R.string.unit_millimeters, modifier, LocalPalette.current.rain(hour.rain))
-        Amount(R.drawable.ic_waves_bold, R.string.now_waves, texts.decimal(hour.waveHeight), R.string.unit_meters, modifier)
+        Amount(R.string.now_rain, texts.decimal(hour.rain), texts[R.string.unit_millimeters], modifier, LocalPalette.current.rain(hour.rain))
+        Amount(R.string.now_waves, texts.decimal(hour.waveHeight), texts[R.string.unit_meters], modifier)
+        Amount(R.string.now_temperature, texts.temperature(hour.temperature), texts.temperatureUnit.symbol, modifier.testTag("temperature-now"))
     }
     Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         amounts(Modifier.weight(1f).fillMaxHeight())
@@ -247,26 +247,21 @@ private fun Summary(hour: HourForecast, badge: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Amount(@DrawableRes icon: Int, @StringRes title: Int, value: String, @StringRes unit: Int, modifier: Modifier, field: Palette.Field? = null) {
+private fun Amount(@StringRes title: Int, value: String, unit: String, modifier: Modifier, field: Palette.Field? = null) {
     val texts = LocalTexts.current
     val palette = LocalPalette.current
     val color = field?.text ?: palette.text
-    Row(
-        modifier.background(field?.fill ?: Color.Transparent).semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 10.dp),
-        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    Column(
+        modifier.background(field?.fill ?: Color.Transparent).semantics(mergeDescendants = true) {}.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
     ) {
-        // The name says the same as the icon, so large text takes its room.
-        if (!isLargeText) SailIcon(icon, size = 30.dp.scaled, tint = color)
-        Column {
-            FitText(texts[title], Archivo.label, color = field?.text ?: palette.label)
-            val amount = buildAnnotatedString {
-                append(value)
-                withStyle(SpanStyle(fontSize = 0.68.em, fontWeight = Archivo.label.fontWeight)) {
-                    append("\u00A0" + texts[if (value == Texts.MISSING) R.string.value_missing else unit])
-                }
+        FitText(texts[title], Archivo.label, color = field?.text ?: palette.label)
+        val amount = buildAnnotatedString {
+            append(value)
+            withStyle(SpanStyle(fontSize = 0.68.em, fontWeight = Archivo.label.fontWeight)) {
+                append("\u00A0" + if (value == Texts.MISSING) texts[R.string.value_missing] else unit)
             }
-            FitText(amount, Archivo.value, color = color)
         }
+        FitText(amount, Archivo.value, color = color)
     }
 }
 
@@ -285,20 +280,21 @@ private fun HourTable(hours: List<HourForecast>) {
     val texts = LocalTexts.current
     val row = 34.dp.scaled
     val windRow = 46.dp.scaled
-    Row(Modifier.height(row * 5 + windRow * 2 + GAP * 6)) {
+    Row(Modifier.height(row * 6 + windRow * 2 + GAP * 7)) {
         // Each hour is read with these words, so they are not read alone.
         Column(Modifier.width(IntrinsicSize.Max).padding(start = 16.dp, end = 8.dp).clearAndSetSemantics {}, Arrangement.spacedBy(GAP)) {
             @Composable
-            fun label(@StringRes id: Int?, height: Dp) = Box(Modifier.height(height), Alignment.CenterStart) {
-                if (id != null) Text(texts[id], style = Archivo.label, color = LocalPalette.current.label, maxLines = 1, softWrap = false)
+            fun label(text: String?, height: Dp) = Box(Modifier.height(height), Alignment.CenterStart) {
+                if (text != null) Text(text, style = Archivo.label, color = LocalPalette.current.label, maxLines = 1, softWrap = false)
             }
             label(null, row)
-            label(R.string.table_wind, windRow)
-            label(R.string.table_gust, windRow)
-            label(R.string.table_direction, row)
-            label(R.string.table_rain, row)
-            label(R.string.table_waves, row)
-            label(R.string.table_period, row)
+            label(texts[R.string.table_wind], windRow)
+            label(texts[R.string.table_gust], windRow)
+            label(texts[R.string.table_direction], row)
+            label(texts[R.string.table_rain], row)
+            label(texts[R.string.table_waves], row)
+            label(texts[R.string.table_period], row)
+            label(texts[R.string.table_temperature, texts.temperatureUnit.symbol], row)
         }
         LazyRow(Modifier.weight(1f).testTag("hour-table"), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             itemsIndexed(hours, key = { _, hour -> hour.start.epochSecond }) { i, hour -> HourCell(hour, isNow = i == 0, row, windRow) }
@@ -341,6 +337,7 @@ private fun HourCell(hour: HourForecast, isNow: Boolean, row: Dp, windRow: Dp) {
             }
             text(texts.decimal(hour.waveHeight), 600, palette.text)
             text(texts.whole(hour.wavePeriod), 600, palette.label)
+            text(texts.temperature(hour.temperature), 600, palette.text)
         }
     }
 }
@@ -353,5 +350,6 @@ private fun Texts.spoken(title: String, hour: HourForecast): String {
         value(R.string.table_direction, hour.windDirection?.let { name(CompassPoint.of(it)) } ?: Texts.MISSING),
         value(R.string.table_rain, decimal(hour.rain)), value(R.string.table_waves, decimal(hour.waveHeight)),
         value(R.string.table_period, whole(hour.wavePeriod)),
+        "${this[R.string.table_temperature, temperatureUnit.symbol]} ${if (hour.temperature == null) this[R.string.value_missing] else temperature(hour.temperature)}",
     ).joinToString(". ")
 }

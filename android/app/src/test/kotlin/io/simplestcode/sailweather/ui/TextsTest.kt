@@ -1,6 +1,7 @@
 package io.simplestcode.sailweather.ui
 
 import android.content.res.Configuration
+import io.simplestcode.sailweather.TemperatureUnit
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -17,10 +18,10 @@ import org.robolectric.annotation.Config
 class TextsTest {
     private val now = Instant.parse("2026-12-26T17:20:00Z") // 14:20 in São Paulo
 
-    private fun texts(tag: String, region: String, is24Hour: Boolean): Texts {
+    private fun texts(tag: String, region: String, is24Hour: Boolean, unit: TemperatureUnit = TemperatureUnit.CELSIUS): Texts {
         val context = RuntimeEnvironment.getApplication()
         val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
-        return Texts(context.createConfigurationContext(configuration).resources, region, is24Hour, ZoneId.of("America/Sao_Paulo"))
+        return Texts(context.createConfigurationContext(configuration).resources, region, is24Hour, ZoneId.of("America/Sao_Paulo"), unit)
     }
 
     @Test fun missingValuesAreADashAndNeverZero() {
@@ -36,6 +37,16 @@ class TextsTest {
         assertEquals("1.5", texts("en", "US", false).decimal(1.5))
         assertEquals("9,9", texts("pt-BR", "BR", true).miles(9.94))
         assertEquals("10", texts("pt-BR", "BR", true).miles(9.96))
+    }
+
+    @Test fun temperatureIsShownInTheChosenUnit() {
+        val celsius = texts("pt-BR", "BR", true)
+        val fahrenheit = texts("en", "US", false, TemperatureUnit.FAHRENHEIT)
+        assertEquals("27", celsius.temperature(26.6))
+        assertEquals("80", fahrenheit.temperature(26.6))
+        assertEquals("0", celsius.temperature(-0.4))
+        assertEquals("14", fahrenheit.temperature(-10.0))
+        assertEquals("–", fahrenheit.temperature(null))
     }
 
     @Test fun hoursFollowTheClockOfTheDevice() {

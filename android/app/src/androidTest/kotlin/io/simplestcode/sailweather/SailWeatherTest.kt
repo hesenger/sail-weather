@@ -453,6 +453,21 @@ class SailWeatherTest {
         assertEquals(Language.PORTUGUESE, Settings(app).language)
     }
 
+    @Test fun temperatureUnitChangesAtOnce() {
+        launch("ok")
+        waitFor("temperature-now")
+        for (unit in listOf(TemperatureUnit.FAHRENHEIT, TemperatureUnit.CELSIUS)) {
+            tap("open-details")
+            compose.onNodeWithTag("temperature-unit").performScrollTo().performClick()
+            waitFor("temperature-unit-${unit.symbol}")
+            tap("temperature-unit-${unit.symbol}")
+            tap("close-details")
+            waitForNo("close-details")
+            waitForLabel("temperature-now", unit.symbol, seconds = 4)
+            assertEquals(unit, Settings(app).temperatureUnit)
+        }
+    }
+
     @Test fun nameOfTheChosenPlaceStaysInTheSidePanel() {
         launch("ok")
         waitFor("wind-now")

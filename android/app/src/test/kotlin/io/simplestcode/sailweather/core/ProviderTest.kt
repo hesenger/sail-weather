@@ -54,6 +54,18 @@ class ProviderTest {
         assertTrue((0 until 73).all { tile.waves[0].height[it] != null })
     }
 
+    /** The same tile in the run of 2027-01-02 06:00 UTC. */
+    @Test fun readsARealTemperature() {
+        val later = PublishedRun(date("2027-01-02T06:00:00Z"), 73, setOf(angra))
+        val values = TileParser.temperature(fixture("air.bin"), angra, later)
+        assertEquals(400, values.size)
+        val point = values[19 * 20 + 1] // 22.1 S, 45.9 W
+        assertEquals(listOf(20.0, 28.0, 18.5), listOf(point[0], point[9], point[72]))
+        // Each file is only read as what it is.
+        assertInvalid { TileParser.tile(fixture("air.bin"), angra, later) }
+        assertInvalid { TileParser.temperature(fixture("tile.bin"), angra, run) }
+    }
+
     @Test fun refusesAnythingElse() {
         val file = fixture("tile.bin")
         assertInvalid { TileParser.tile(file.copyOf(2000), angra, run) }
@@ -85,6 +97,7 @@ class ProviderTest {
     @Test fun asksForTheRightFile() {
         val path = TileProvider.path(TileId(38, 2), run)
         assertEquals("runs/20261225T1800Z/+38+002.bin", path)
+        assertEquals("runs/20261225T1800Z/+38+002-air.bin", TileProvider.path(TileId(38, 2), run, "-air"))
         assertEquals("https://sailweather-data.simplestcode.io/v1/runs/20261225T1800Z/+38+002.bin", TileProvider.url(path).toString())
     }
 

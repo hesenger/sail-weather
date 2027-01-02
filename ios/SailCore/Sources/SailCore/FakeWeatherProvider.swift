@@ -33,6 +33,17 @@ public actor FakeWeatherProvider: WeatherProvider {
         return PublishedRun(initializedAt: scenario == .stale ? run.addingTimeInterval(-24 * 3600) : run, hours: 73, tiles: Set(tiles))
     }
 
+    /// The server may not have the temperature.
+    private var hasTemperature = true
+    public func setTemperature(_ isPublished: Bool) { hasTemperature = isPublished }
+
+    public func temperature(_ id: TileID, of run: PublishedRun, policy: NetworkPolicy) async throws -> [[Double?]] {
+        guard hasTemperature else { throw SyncFailure.server }
+        // Coolest before sunrise, warmest in the afternoon.
+        let day = run.times.map { 25.5 + 3.5 * sin((Double(($0.epoch / 3600 + 21) % 24) - 9) / 12 * .pi) }
+        return Array(repeating: day, count: TileID.side * TileID.side)
+    }
+
     public func gauges(_ source: RainSource, policy: NetworkPolicy) async throws -> [Gauge] {
         if scenario == .offline { throw SyncFailure.offline }
         return measured

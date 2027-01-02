@@ -37,6 +37,16 @@ class FakeWeatherProvider(@Volatile var scenario: Scenario, now: () -> Instant =
         return measured
     }
 
+    /** The server may not have the temperature. */
+    @Volatile var hasTemperature = true
+
+    override suspend fun temperature(id: TileId, run: PublishedRun, policy: NetworkPolicy): List<Series> {
+        if (!hasTemperature) throw SyncException(SyncFailure.SERVER)
+        // Coolest before sunrise, warmest in the afternoon.
+        val day = Series.of(run.hours) { 25.5 + 3.5 * sin(((run.times[it].epochSecond / 3600 + 21) % 24 - 9) / 12.0 * PI) }
+        return List(TileId.SIDE * TileId.SIDE) { day }
+    }
+
     override suspend fun tile(id: TileId, run: PublishedRun, policy: NetworkPolicy): ForecastTile {
         if (scenario == Scenario.SLOW) delay(4.seconds)
         val download = downloadCount.incrementAndGet()

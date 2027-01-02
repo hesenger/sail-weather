@@ -16,6 +16,8 @@ data class AreaForecast(
     /** One series per grid point, in grid order. */
     val wind: List<WindSeries>,
     val waves: List<WaveSeries>,
+    /** Degrees Celsius. Null until it is downloaded: it comes in files of its own, and the rest does not wait for it. */
+    val temperature: List<Series>? = null,
 ) {
     fun isStale(now: Instant): Boolean = Duration.between(run, now) > SyncStatus.STALE_RUN_AGE
 
@@ -43,6 +45,7 @@ data class AreaForecast(
                 waveHeight = blend(waveCorners) { waves[it].height[i] },
                 waveDirection = blendDirection(waveCorners, { waves[it].direction[i] }, { waves[it].height[i] }),
                 wavePeriod = blend(waveCorners) { waves[it].period[i] },
+                temperature = temperature?.let { series -> blend(neighbors) { series[it][i] } },
             )
         }
     }
@@ -114,6 +117,23 @@ data class AreaForecast(
             return AreaForecast(UUID.randomUUID(), grid, run.initializedAt, downloadedAt, times, wind, waves)
         }
 
+        /** The temperature at each point of the grid, cut out of its tiles with the same rules. */
+        fun temperatureFor(grid: ForecastGrid, run: PublishedRun, tiles: Map<TileId, List<Series>>): List<Series> =
+            List(grid.side * grid.side) {
+                val latitude = grid.latitudeTenths(it / grid.side)
+                val longitude = grid.longitudeTenths(it % grid.side)
+                val id = TileId.holding(latitude, longitude)
+                val tile = tiles[id]
+                if (tile == null) {
+                    valid(id !in run.tiles)
+                    Series.missing(run.hours)
+                } else {
+                    tile[(latitude - id.south * 10) * TileId.SIDE + longitude - id.west * 10].also { values ->
+                        valid(values.size == run.hours && (0 until run.hours).all { hour -> values[hour].let { v -> v != null && v in -60.0..60.0 } })
+                    }
+                }
+            }
+
         private fun check(wind: WindSeries, hours: Int) {
             check(wind.speed, hours, 200.0, required = true)
             check(wind.gust, hours, 250.0, required = true, exceptFirst = true)
@@ -153,4 +173,6 @@ data class HourForecast(
     val waveHeight: Double? = null,
     val waveDirection: Double? = null,
     val wavePeriod: Double? = null,
+    /** Degrees Celsius. */
+    val temperature: Double? = null,
 )

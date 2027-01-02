@@ -1,6 +1,6 @@
 # Sail Weather
 
-Is this weekend good for sailing? Wind, rain and waves around your boat, on iPhone, iPad and Android. Free, no ads, no account, and nothing about you is collected.
+Is this weekend good for sailing? Wind, rain, waves and temperature around your boat, on iPhone, iPad and Android. Free, no ads, no account, and nothing about you is collected.
 
 [Site](https://simplestcode.io/sail-weather/) · [Privacy](https://simplestcode.io/sail-weather/privacy/) · [App Store](https://apps.apple.com/app/id6852300001) · [Google Play](https://play.google.com/store/apps/details?id=io.simplestcode.sailweather)
 
@@ -26,7 +26,7 @@ flowchart LR
   D -->|read| E["ios/<br/>app + SQLite<br/>+ offline map"]
 ```
 
-1. **Capture.** ECMWF runs its models four times a day. Every 10 minutes, the Worker starts a Go program on GitHub Actions, which looks for a new run. It reads only the parts it needs of the global files and cuts the coasts of Brazil, the United States and Europe into regions of 2 by 2 degrees: 417 files, 36 MB per run, in under a minute. Each time, it also reads the rain measured in the last hour by the gauges of the Brazilian coast and by the weather radars of the United States.
+1. **Capture.** ECMWF runs its models four times a day. Every 10 minutes, the Worker starts a Go program on GitHub Actions, which looks for a new run. It reads only the parts it needs of the global files and cuts the coasts of Brazil, the United States and Europe into regions of 2 by 2 degrees: 417 regions, 43 MB per run, in under a minute. Each time, it also reads the rain measured in the last hour by the gauges of the Brazilian coast and by the weather radars of the United States.
 2. **Publish.** The same tiny Worker, the only one that can write, stores the files in R2. `index.json` is written last, so a run is visible only when it is complete. Old runs are deleted after 4 days. What was forecast at three places is kept in a private bucket, to be compared with the measurements.
 3. **Read.** The app checks `index.json`, downloads the 4 regions around the boat (about 350 KB per run) and replaces the saved forecast in one transaction.
 4. **Show.** The screen reads only from the device: forecast in SQLite, map inside the app. It opens at once, with or without internet, and always shows how old the forecast is.

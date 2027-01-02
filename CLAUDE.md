@@ -49,7 +49,7 @@ Cada etapa mede essas metas e informa o resultado. Etapa que não cumpre a meta 
 
 ## O que o app mostra
 
-- **Agora:** vento, rajada, direção, chuva e ondas na minha posição, em números grandes. Uma linha com 3 blocos: chuva, ondas e estado da sincronização. A chuva da hora atual é a medida, onde existe (pluviômetros do CEMADEN no Brasil, radares da NOAA nos EUA); as outras horas são previsão. Sem frases nem avisos sobre isso na tela principal: a origem aparece em Ajustes e detalhes.
+- **Agora:** vento, rajada, direção, chuva, ondas e temperatura do ar na minha posição, em números grandes. Uma linha com 4 blocos, sem ícones: chuva, ondas, temperatura e estado da sincronização. A temperatura é a prevista pelo modelo, em °C ou °F (padrão do aparelho, com escolha em Ajustes e detalhes). A chuva da hora atual é a medida, onde existe (pluviômetros do CEMADEN no Brasil, radares da NOAA nos EUA); as outras horas são previsão. Sem frases nem avisos sobre isso na tela principal: a origem aparece em Ajustes e detalhes.
 - **Próximas horas:** linha do tempo de hora em hora, com destaque para mudanças: vento subindo ou virando, chuva chegando, onda crescendo.
 - **Mapa da região:** cerca de 50 milhas náuticas para cada lado do GPS. Uma camada por vez: vento, chuva ou ondas. Um controle deslizante de horário mostra a evolução. Vento com setas e cores.
 - **Tocar e segurar no mapa:** mostra a previsão daquele ponto, com a distância até o barco sempre ao lado dos números. O X ou o botão do GPS volta ao barco. O ponto fica salvo ao fechar o app. Sem favoritos, por decisão do dono do projeto.
@@ -96,7 +96,7 @@ Mapa base (arquivo incluído no app) -> MapLibre
 - **Mapa:** `MLNMapView` em um `UIViewRepresentable` próprio. Só referência para o GPS, igual para Brasil, EUA e Europa: costa, lagos grandes, cidades e nomes de mares e baías, nível 8 do OpenStreetMap, 9 MB dentro do app. Sem ruas, sem nomes de ilhas e sem profundidade. O MapLibre lê `mbtiles://` nativamente.
 - **GPS:** só com o app aberto e com permissão "durante o uso". Funciona sem internet. Sem posição, usa a última conhecida e mostra a idade dela. Antes da primeira posição não há lugar padrão: o mapa mostra o Atlântico com as três costas, nada é baixado e o painel pede o GPS.
 - **Identificadores e horários:** UUID nos registros do usuário; horários em UTC, exibidos no fuso do aparelho.
-- **Unidades:** nós, milhas náuticas, metros, milímetros e °C.
+- **Unidades:** nós, milhas náuticas, metros, milímetros e °C (ou °F na tela; o banco guarda °C).
 
 ### Tabelas
 

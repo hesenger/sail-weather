@@ -66,12 +66,14 @@ class AppDatabase(context: Context, name: String?) {
                     forecast.times.size, forecast.run.epochSecond, forecast.downloadedAt.epochSecond,
                 ),
             )
-            db.compileStatement("INSERT INTO forecast_point VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").use { point ->
+            db.compileStatement("INSERT INTO forecast_point VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").use { point ->
                 forecast.wind.zip(forecast.waves).forEachIndexed { position, (wind, waves) ->
                     point.bindString(1, id)
                     point.bindLong(2, position.toLong())
                     listOf(wind.speed, wind.gust, wind.direction, wind.rain, waves.height, waves.direction, waves.period)
                         .forEachIndexed { i, series -> point.bindBlob(3 + i, pack(series)) }
+                    val temperature = forecast.temperature?.get(position)
+                    if (temperature == null) point.bindNull(10) else point.bindBlob(10, pack(temperature))
                     point.executeInsert()
                 }
             }
@@ -95,9 +97,10 @@ class AppDatabase(context: Context, name: String?) {
         val points = area.grid.side * area.grid.side
         val wind = ArrayList<WindSeries>(points)
         val waves = ArrayList<WaveSeries>(points)
+        val temperature = ArrayList<Series>(points)
         db.rawQuery(
             """
-            SELECT wind_speed, wind_gust, wind_direction, rain, wave_height, wave_direction, wave_period
+            SELECT wind_speed, wind_gust, wind_direction, rain, wave_height, wave_direction, wave_period, temperature
             FROM forecast_point WHERE area_id = ? ORDER BY position
             """, arrayOf(area.id.toString()),
         ).use { row ->
@@ -105,9 +108,10 @@ class AppDatabase(context: Context, name: String?) {
                 fun series(column: Int) = unpack(row.getBlob(column))
                 wind += WindSeries(series(0), series(1), series(2), series(3))
                 waves += WaveSeries(series(4), series(5), series(6))
+                if (!row.isNull(7)) temperature += series(7)
             }
         }
-        return area.copy(wind = wind, waves = waves)
+        return area.copy(wind = wind, waves = waves, temperature = temperature.takeIf { it.size == wind.size })
     }
 
     // endregion
@@ -209,7 +213,7 @@ class AppDatabase(context: Context, name: String?) {
         }
     }
 
-    private class Helper(context: Context, name: String?) : SQLiteOpenHelper(context, name, null, 2) {
+    private class Helper(context: Context, name: String?) : SQLiteOpenHelper(context, name, null, 3) {
         init { setWriteAheadLoggingEnabled(name != null) }
 
         override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
@@ -262,11 +266,16 @@ class AppDatabase(context: Context, name: String?) {
                 """,
             ).forEach { db.execSQL(it.trimIndent()) }
             createGauges(db)
+            addTemperature(db)
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 2) createGauges(db)
+            if (oldVersion < 3) addTemperature(db)
         }
+
+        /** Null until the temperature is downloaded. */
+        private fun addTemperature(db: SQLiteDatabase) = db.execSQL("ALTER TABLE forecast_point ADD COLUMN temperature BLOB")
 
         private fun createGauges(db: SQLiteDatabase) = db.execSQL(
             "CREATE TABLE gauge (latitude REAL NOT NULL, longitude REAL NOT NULL, rain REAL NOT NULL, measured_at INTEGER NOT NULL)",

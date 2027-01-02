@@ -34,6 +34,18 @@ struct ProviderTests {
         #expect(tile.waves[0].height.allSatisfy { $0 != nil })
     }
 
+    /// The same tile in the run of 2027-01-02 06:00 UTC.
+    @Test func readsARealTemperature() throws {
+        let run = PublishedRun(initializedAt: date("2027-01-02T06:00:00Z"), hours: 73, tiles: [angra])
+        let values = try TileParser.temperature(from: fixture("air.bin"), id: angra, run: run)
+        #expect(values.count == 400)
+        let point = values[19 * 20 + 1] // 22.1 S, 45.9 W
+        #expect(point[0] == 20 && point[9] == 28 && point[72] == 18.5)
+        // Each file is only read as what it is.
+        #expect(throws: SyncFailure.invalidData) { try TileParser.tile(from: fixture("air.bin"), id: angra, run: run) }
+        #expect(throws: SyncFailure.invalidData) { try TileParser.temperature(from: fixture("tile.bin"), id: angra, run: self.run()) }
+    }
+
     @Test func refusesAnythingElse() throws {
         let run = try run(), file = try fixture("tile.bin")
         #expect(throws: SyncFailure.invalidData) { try TileParser.tile(from: file.prefix(2000), id: angra, run: run) }
@@ -60,6 +72,7 @@ struct ProviderTests {
 
     @Test func asksForTheRightFile() throws {
         #expect(TileProvider.path(TileID(south: 38, west: 2), try run()) == "runs/20261225T1800Z/+38+002.bin")
+        #expect(TileProvider.path(TileID(south: 38, west: 2), try run(), suffix: "-air") == "runs/20261225T1800Z/+38+002-air.bin")
         #expect(URL(string: "runs/a/+38+002.bin", relativeTo: TileProvider.base)?.absoluteString
             == "https://sailweather-data.simplestcode.io/v1/runs/a/+38+002.bin")
     }

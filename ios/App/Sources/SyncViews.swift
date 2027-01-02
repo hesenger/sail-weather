@@ -86,6 +86,7 @@ struct SyncDetailsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Appearance.key) private var appearance = Appearance.automatic
+    @AppStorage(TemperatureUnit.key) private var temperatureUnit = TemperatureUnit.ofDevice
 
     var body: some View {
         @Bindable var model = model
@@ -135,6 +136,15 @@ struct SyncDetailsView: View {
                         ForEach(Appearance.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    LabeledContent("details.temperature") {
+                        Picker("details.temperature", selection: $temperatureUnit) {
+                            ForEach(TemperatureUnit.allCases, id: \.self) { Text(verbatim: $0.symbol).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityIdentifier("temperature-unit")
+                    }
                     Picker("details.language", selection: $language.choice) {
                         ForEach(Language.Choice.allCases, id: \.self) { choice in
                             Group {

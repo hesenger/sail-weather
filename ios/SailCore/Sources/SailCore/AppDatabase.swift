@@ -130,6 +130,10 @@ public final class AppDatabase: Sendable {
                 CREATE TABLE gauge (latitude REAL NOT NULL, longitude REAL NOT NULL, rain REAL NOT NULL, measured_at INTEGER NOT NULL)
                 """)
         }
+        // Null until the temperature is downloaded.
+        migrator.registerMigration("v4") { db in
+            try db.execute(sql: "ALTER TABLE forecast_point ADD COLUMN temperature BLOB")
+        }
         return migrator
     }
 
@@ -144,11 +148,12 @@ public final class AppDatabase: Sendable {
                 id, forecast.grid.center.latitude, forecast.grid.center.longitude, forecast.grid.side,
                 forecast.times.count, forecast.run.epoch, forecast.downloadedAt.epoch,
             ])
-            let point = try db.makeStatement(sql: "INSERT INTO forecast_point VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            let point = try db.makeStatement(sql: "INSERT INTO forecast_point VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
             for (position, (wind, wave)) in zip(forecast.wind, forecast.waves).enumerated() {
                 try point.execute(arguments: [
                     id, position, pack(wind.speed), pack(wind.gust), pack(wind.direction), pack(wind.rain),
                     pack(wave.height), pack(wave.direction), pack(wave.period),
+                    forecast.temperature.map { pack($0[position]) },
                 ])
             }
         }
@@ -163,18 +168,20 @@ public final class AppDatabase: Sendable {
         let id: String = area["id"]
         guard let uuid = UUID(uuidString: id) else { return nil }
         let run = Date(epoch: area["run_at"]), hours: Int = area["hours"]
-        var wind: [WindSeries] = [], waves: [WaveSeries] = []
+        var wind: [WindSeries] = [], waves: [WaveSeries] = [], temperature: [[Double?]] = []
         let rows = try Row.fetchCursor(db, sql: "SELECT * FROM forecast_point WHERE area_id = ? ORDER BY position", arguments: [id])
         while let row = try rows.next() {
             func series(_ column: Int) throws -> [Double?] { try row.withUnsafeData(atIndex: column) { unpack($0 ?? Data()) } }
             wind.append(WindSeries(speed: try series(2), gust: try series(3), direction: try series(4), rain: try series(5)))
             waves.append(WaveSeries(height: try series(6), direction: try series(7), period: try series(8)))
+            if let values = try row.withUnsafeData(atIndex: 9, { $0.map(unpack) }) { temperature.append(values) }
         }
         return AreaForecast(
             stored: uuid,
             grid: ForecastGrid(center: Coordinate(latitude: area["center_latitude"], longitude: area["center_longitude"]), side: area["side"]),
             run: run, downloadedAt: Date(epoch: area["downloaded_at"]),
-            times: (0..<hours).map { run.addingTimeInterval(Double($0) * 3600) }, wind: wind, waves: waves)
+            times: (0..<hours).map { run.addingTimeInterval(Double($0) * 3600) }, wind: wind, waves: waves,
+            temperature: temperature.count == wind.count ? temperature : nil)
     }
 
     // MARK: - Measured rain

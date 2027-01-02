@@ -336,6 +336,25 @@ final class SailWeatherUITests: XCTestCase {
         }
     }
 
+    func testTemperatureUnitChangesAtOnce() {
+        let app = launch("ok")
+        let now = app.descendants(matching: .any)["temperature-now"].firstMatch
+        XCTAssertTrue(now.waitForExistence(timeout: 10))
+        for symbol in ["°F", "°C"] {
+            badge(app).tap()
+            let choice = app.buttons[symbol].firstMatch
+            for _ in 0..<4 where !choice.exists || !choice.isHittable { app.swipeUp() }
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "unit-\(symbol)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            choice.tap()
+            app.buttons["close-details"].tap()
+            waitForLabel(now, containing: symbol, timeout: 4)
+            XCTAssertTrue(app.staticTexts["Temp. (\(symbol))"].firstMatch.waitForExistence(timeout: 4))
+        }
+    }
+
     func testPlaceWithoutForecastIsExplained() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-language", "automatic",
