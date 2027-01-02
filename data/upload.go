@@ -56,21 +56,27 @@ func alreadyPublished(ctx context.Context, url string, run time.Time) (bool, err
 	return err == nil && !p.Run.Before(run), err
 }
 
-// upload sends every tile, and the index only after all of them arrived.
+// upload sends every file of every tile, and the index only after all of them arrived.
 func upload(ctx context.Context, base, token, out, run string, tiles []string) error {
 	if token == "" {
 		return errors.New("UPLOAD_TOKEN is empty")
 	}
 	var wg sync.WaitGroup
-	errs := make([]error, len(tiles))
+	var names []string
+	for _, t := range tiles {
+		for _, f := range files {
+			names = append(names, t+f.suffix+".bin")
+		}
+	}
+	errs := make([]error, len(names))
 	slots := make(chan struct{}, 16)
-	for i, t := range tiles {
+	for i, name := range names {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			errs[i] = put(ctx, base+"/v1/runs/"+run+"/"+t+".bin", token, filepath.Join(out, run, t+".bin"))
+			errs[i] = put(ctx, base+"/v1/runs/"+run+"/"+name, token, filepath.Join(out, run, name))
 		}()
 	}
 	wg.Wait()

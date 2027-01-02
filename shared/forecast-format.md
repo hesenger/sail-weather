@@ -31,6 +31,9 @@ from zero). All low bytes come first, then all high bytes. After adding up,
 | wave direction | 1 | degrees |
 | wave period | 10 | s |
 
+The air temperature (2 m, in °C, divide by 10) is in a file of its own, with the same layout and one variable:
+`v1/runs/20261225T1800Z/-24-046-air.bin`.
+
 The data is by Open-Meteo.com and ECMWF, CC BY 4.0. If you use it, credit them.
 
 ## Measured rain

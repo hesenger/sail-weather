@@ -1,6 +1,6 @@
 # Forecast capture
 
-Cuts coastal tiles of wind, gust, rain and wave forecasts out of the open data
+Cuts coastal tiles of wind, gust, rain, wave and air temperature forecasts out of the open data
 files published by [Open-Meteo](https://github.com/open-meteo/open-data)
 (ECMWF IFS and WAM, 9 km). Covers Brazil, the United States and Europe.
 

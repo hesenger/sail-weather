@@ -56,7 +56,15 @@ var variables = []variable{
 	{"ecmwf_wam", "wave_height", 50},
 	{"ecmwf_wam", "wave_direction", 1},
 	{"ecmwf_wam", "wave_period", 10},
+	{"ecmwf_ifs", "temperature_2m", 10},
 }
+
+// A tile is split in files. Apps up to version 1.2 refuse a main file with more variables than they know, so
+// the temperature has its own.
+var files = []struct {
+	suffix      string
+	first, last int // variables[first:last]
+}{{"", 0, 7}, {"-air", 7, 8}}
 
 // Gust and rain describe the hour before each time, so the first time has none.
 func emptyAtStart(name string) bool { return name == "wind_gusts_10m" || name == "precipitation" }
@@ -141,8 +149,8 @@ func quantize(v float32, scale float64) int16 {
 	return int16(f)
 }
 
-// encode stores each variable as time differences, low bytes then high bytes, compressed.
-func encode(t tile, points []uint32, run time.Time, data [][][]float32) ([]byte, error) {
+// encode stores variables[first:last] as time differences, low bytes then high bytes, compressed.
+func encode(t tile, points []uint32, run time.Time, data [][][]float32, first, last int) ([]byte, error) {
 	hours := len(data)
 	idx := make([]int, len(t.points))
 	for i, p := range t.points {
@@ -157,18 +165,18 @@ func encode(t tile, points []uint32, run time.Time, data [][][]float32) ([]byte,
 		Side, Hours uint16
 		Variables   uint16
 		_           uint16
-	}{[4]byte{'S', 'W', 'D', '1'}, run.Unix(), int16(t.South), int16(t.West), perSide, uint16(hours), uint16(len(variables)), 0}
+	}{[4]byte{'S', 'W', 'D', '1'}, run.Unix(), int16(t.South), int16(t.West), perSide, uint16(hours), uint16(last - first), 0}
 	if err := binary.Write(z, binary.LittleEndian, head); err != nil {
 		return nil, err
 	}
 	n := len(idx) * hours
 	raw := make([]byte, 2*n)
 	prev := make([]int16, len(idx))
-	for v, vr := range variables {
+	for v := first; v < last; v++ {
 		clear(prev)
 		for h := range hours {
 			for i, k := range idx {
-				q := quantize(data[h][v][k], vr.scale)
+				q := quantize(data[h][v][k], variables[v].scale)
 				d := uint16(q - prev[i])
 				prev[i] = q
 				raw[h*len(idx)+i], raw[n+h*len(idx)+i] = byte(d), byte(d>>8)
@@ -353,16 +361,24 @@ func build(ctx context.Context, hours int, names []string, out string, parallel 
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			b, err := encode(t, points, run, data)
-			if err == nil {
-				err = os.WriteFile(filepath.Join(dir, t.name()+".bin"), b, 0o644)
+			bytes := 0
+			var err error
+			for _, f := range files {
+				var b []byte
+				if b, err = encode(t, points, run, data, f.first, f.last); err == nil {
+					err = os.WriteFile(filepath.Join(dir, t.name()+f.suffix+".bin"), b, 0o644)
+				}
+				if err != nil {
+					break
+				}
+				bytes += len(b)
 			}
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
 				werr = err
 			}
-			size[t.Region] += len(b)
+			size[t.Region] += bytes
 			count[t.Region]++
 			list = append(list, t.name())
 		}()
