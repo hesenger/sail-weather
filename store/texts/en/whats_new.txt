@@ -1,3 +1,2 @@
-• Rain now is measured, not only forecast: rain gauges on the coast of Brazil and weather radars in the United States
-• The rain has a color for its strength, as the wind does
-• Rain, waves and the last update side by side
+• Air temperature, now and hour by hour
+• Choose °C or °F in Settings and details (gear button)

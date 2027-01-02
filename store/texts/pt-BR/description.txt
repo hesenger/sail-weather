@@ -6,7 +6,7 @@ Alguns dos melhores modelos de tempo do mundo são de instituições públicas, 
 FÁCIL DE LER NO CONVÉS
 • Números grandes para vento e rajada, com cor conforme a força
 • Chuva medida agora, por pluviômetros no Brasil e radares nos Estados Unidos, e a previsão das próximas horas
-• Vento, rajada, direção, chuva, altura e período das ondas, hora a hora
+• Vento, rajada, direção, chuva, altura e período das ondas e temperatura do ar, hora a hora
 • Tela clara e de alto contraste para o sol, e escura para a noite
 
 PRONTO QUANDO O SINAL NÃO ESTÁ
@@ -22,7 +22,7 @@ AO LADO DAS SUAS CARTAS
 No iPad, deixe ao lado do seu app de navegação. O Vela e Tempo cuida só do tempo: não tem cartas, profundidades nem rotas.
 
 ONDE
-Costas do Brasil, dos Estados Unidos (sem Alasca e Havaí) e da Europa. Nós, metros e milímetros. Em português, inglês e espanhol.
+Costas do Brasil, dos Estados Unidos (sem Alasca e Havaí) e da Europa. Nós, metros, milímetros e °C ou °F. Em português, inglês e espanhol.
 
 CONHEÇA OS LIMITES
 Previsão é estimativa, e o mar pode estar diferente, principalmente em baías pequenas e águas abrigadas. O app ajuda você a decidir, mas não pode dizer que é seguro sair. Consulte também os avisos oficiais.

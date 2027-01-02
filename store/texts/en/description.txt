@@ -6,7 +6,7 @@ Some of the best weather models in the world are run by public institutions, and
 EASY TO READ ON DECK
 • Big numbers for wind and gust, colored by strength
 • Rain measured now, by rain gauges in Brazil and weather radars in the United States, and the forecast for the next hours
-• Wind, gust, direction, rain, wave height and period, hour by hour
+• Wind, gust, direction, rain, wave height and period, and air temperature, hour by hour
 • Bright, high contrast screen for the sun and a dark one for the night
 
 READY WHEN THE SIGNAL IS NOT
@@ -22,7 +22,7 @@ BESIDE YOUR CHARTS
 On iPad, keep it next to your navigation app. Sail Weather is only about the weather: it has no charts, depths or routes.
 
 WHERE
-Coasts of Brazil, the United States (without Alaska and Hawaii) and Europe. Knots, meters and millimeters. In English, Spanish and Brazilian Portuguese.
+Coasts of Brazil, the United States (without Alaska and Hawaii) and Europe. Knots, meters, millimeters, and °C or °F. In English, Spanish and Brazilian Portuguese.
 
 KNOW THE LIMITS
 A forecast is an estimate, and the sea can be different, mainly in small bays and sheltered water. The app helps you decide, but it cannot tell you that it is safe to go. Check the official warnings too.

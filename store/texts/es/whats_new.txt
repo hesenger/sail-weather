@@ -1,3 +1,2 @@
-• La lluvia de ahora es medida, no solo pronosticada: pluviómetros en la costa de Brasil y radares en Estados Unidos
-• La lluvia tiene color según la fuerza, como el viento
-• Lluvia, olas y última actualización, lado a lado
+• Temperatura del aire, ahora y hora a hora
+• Elige °C o °F en los ajustes (botón del engranaje)
